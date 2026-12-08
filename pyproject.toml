@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anchor"
+version = "0.1.0"
+description = "LAN co-op for the Dragon Age: Inquisition campaign, through the game's own netcode"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+# The in-game test rig (python -m anchor.lab) and the companion orders' key presses.
+lab = ["python-xlib", "Pillow"]
+# tools/re: analysis of a memory dump of the running game.
+re = ["numpy", "capstone"]
+
+[tool.setuptools.packages.find]
+include = ["anchor*"]

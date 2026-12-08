@@ -1,0 +1,7 @@
+# Everything generated: the DLL, memory dumps of the game, test saves, the second game's Wine
+# prefix, screenshots, the virtual environment.
+build/
+
+__pycache__/
+*.py[cod]
+*.egg-info/

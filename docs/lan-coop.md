@@ -24,7 +24,7 @@ the save again.
 Building the DLL needs mingw-w64:
 
 ```sh
-make -C native        # writes build/native/dinput8.dll
+make -C native -j     # writes build/native/dinput8.dll
 ```
 
 To try it outside the test rig, copy `build/native/dinput8.dll` to the game folder and set these

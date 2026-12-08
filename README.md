@@ -35,7 +35,7 @@ so on), the two DLLs copy that state over a channel of their own.
 
 | Path | What it holds |
 |------|---------------|
-| `native/` | The in-game DLL (`coop.cpp`), built with mingw-w64 |
+| `native/` | The in-game DLL, one module per feature in `native/src/` (index in [native/README.md](native/README.md)), built with mingw-w64 |
 | `anchor/` | Python: the in-game test rig (`anchor.lab`), access to the game's memory, and the first prototype (companion orders: mod builder, installer and network session) |
 | `tools/re/` | Reverse-engineering helpers that work on a memory dump of the running game |
 | `tests/` | Unit tests |
@@ -52,7 +52,7 @@ so on), the two DLLs copy that state over a channel of their own.
 ## Building
 
 ```sh
-make -C native        # writes build/native/dinput8.dll
+make -C native -j     # writes build/native/dinput8.dll
 ```
 
 How to run it on the host and on the guest is in [docs/lan-coop.md](docs/lan-coop.md).

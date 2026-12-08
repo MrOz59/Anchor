@@ -370,7 +370,7 @@ method tables, which are data.
 - `python tools/re/names.py HASH…` names a hash; `--log FILE` annotates a whole log.
 - `ANCHOR_TRAFFIC=1` (in the game's environment) turns on the DLL's traffic log. Each message type is
   logged the first 30 times, then counted and logged every 30 s. The list of types comes from
-  `tools/re/traffic_tables.py` (which writes `native/traffic_tables.h`).
+  `tools/re/traffic_tables.py` (which writes `native/src/traffic_tables.h`).
 - With `ANCHOR_TRACE`, the DLL logs each server's `ServerSpawnInfo` and first bytes when it is made,
   the paperdoll entities' events (with the call chain of each "Start") and, after each step of the party
   update, any change of the busy record manager's pool.

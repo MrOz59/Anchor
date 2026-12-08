@@ -3,6 +3,7 @@
 // guests bring to the host.
 
 #include "characters.h"
+#include "secure.h"
 #include "log.h"
 #include "side_channel.h"
 
@@ -17,6 +18,13 @@ ULONGLONG g_character_asked = 0;  // guest: when it last asked
 // The character creator gives each new character an ID of four random words: it names the files.
 void character_id(const CustomCharacter& character, char* text) {
     snprintf(text, 33, "%08X%08X%08X%08X", character.more[1], character.more[2], character.more[3], character.more[4]);
+}
+
+// A character that came from the other DLL: class, gender and race go into the game's own fields, which
+// pick blueprints by them, so only the values the character creator makes pass (class 0 to 2, gender
+// 0 or 1, race 0 to 3; a saved Inquisitor came as class 0, a new warrior as class 1).
+bool plausible_character(const CustomCharacter& character) {
+    return character.values[0] <= 2 && character.values[3] <= 1 && character.values[4] <= 3;
 }
 
 bool same_character(const CustomCharacter& a, const CustomCharacter& b) {
@@ -278,7 +286,7 @@ void offer_my_character(SOCKET udp, const sockaddr_in& host) {
     memcpy(offer + 9 + 16, &g_mine, sizeof g_mine);
     memcpy(offer + 9 + 16 + sizeof g_mine, &g_my_face.size, 4);
     memcpy(offer + 9 + 16 + sizeof g_mine + 4, &g_my_build.size, 4);
-    sendto(udp, offer, sizeof offer, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, offer, sizeof offer, host);
 }
 
 ULONGLONG g_party_alive_at = 0;  // host: when its server's party manager last updated

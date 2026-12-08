@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import secrets
 import signal
 import socket
 import subprocess
@@ -18,6 +19,7 @@ import tempfile
 import threading
 import time
 
+from . import seal
 from .install import PACK_NAME
 
 HEROIC = Path.home() / ".config/heroic"
@@ -199,10 +201,24 @@ def coop_environment(mode, trace=0):
         fresh = target.with_name(f"{target.name}.{os.getpid()}.new")  # two copies of the rig may start at once
         shutil.copy2(COOP_DLL, fresh)
         os.replace(fresh, target)
-    env = {"WINEDLLOVERRIDES": "dinput8=n,b", "ANCHOR": mode}
+    env = {"WINEDLLOVERRIDES": "dinput8=n,b", "ANCHOR": mode, "ANCHOR_KEY": session_key()}
     if trace:
         env["ANCHOR_TRACE"] = str(trace)
     return env
+
+
+LAB_KEY = Path("build/lab-key")
+
+
+def session_key():
+    """The passphrase the rig's games share (ANCHOR_KEY): the environment's, or one drawn once into build/lab-key."""
+    if os.environ.get("ANCHOR_KEY"):
+        return os.environ["ANCHOR_KEY"]
+    if not LAB_KEY.is_file():
+        LAB_KEY.parent.mkdir(parents=True, exist_ok=True)
+        LAB_KEY.write_text(secrets.token_urlsafe(24) + "\n")
+        LAB_KEY.chmod(0o600)
+    return LAB_KEY.read_text().strip()
 
 
 # What a client sends first: a connection request for protocol version 70 (patch 11).
@@ -210,14 +226,19 @@ CONNECT_REQUEST = bytes.fromhex("800000d00000046000000052")
 
 
 def probe(address, port=25200, timeout=2.0):
-    """Ask a campaign server for a connection over UDP. Returns its answer (a 12-byte challenge), or None."""
+    """Ask a campaign server for a connection over UDP, sealed with the rig's key as the DLL does.
+
+    Returns its answer opened (a 12-byte challenge), or None.
+    """
+    master = seal.master_key(session_key())
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         udp.settimeout(timeout)
-        udp.sendto(CONNECT_REQUEST, (address, port))
+        udp.sendto(seal.seal(master, secrets.randbits(64) | 1, 1, CONNECT_REQUEST), (address, port))
         try:
-            return udp.recvfrom(4096)[0]
+            opened = seal.open_sealed(master, udp.recvfrom(4096)[0])
         except (socket.timeout, ConnectionError):
             return None
+        return opened[2] if opened else None
 
 
 def run(game_args, size=(1280, 720), visible=False, keep_saves=False, test_saves=None, env_extra=None, guest=False):

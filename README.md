@@ -29,7 +29,9 @@ sockets". The DLL in `native/` is loaded by the game in place of `dinput8.dll` a
 socket a real UDP socket. It does not patch the game's code: like
 [Kyber](https://github.com/ArmchairDevelopers/Kyber), it only replaces entries of method tables.
 Where single player reads the server's state directly (the map's fog, the journal, the backpack and
-so on), the two DLLs copy that state over a channel of their own.
+so on), the two DLLs copy that state over a channel of their own. Every datagram between the games is
+encrypted and authenticated with a key made from a passphrase the players share (`ANCHOR_KEY`), so
+nobody else on the network can talk to the games or read their traffic.
 
 ## Layout
 
@@ -46,13 +48,14 @@ so on), the two DLLs copy that state over a channel of their own.
 
 - Dragon Age: Inquisition with patch 11, running through Proton (tested with Heroic)
 - mingw-w64, to build the DLL
-- Python 3.10 or newer (tested on 3.14). The test rig needs `python-xlib`, `Pillow` and gamescope;
-  `tools/re/` needs `numpy` and `capstone` (see `pyproject.toml`)
+- Python 3.10 or newer (tested on 3.14). The test rig needs `python-xlib`, `Pillow`, `cryptography`
+  and gamescope; `tools/re/` needs `numpy` and `capstone` (see `pyproject.toml`)
 
 ## Building
 
 ```sh
 make -C native -j     # writes build/native/dinput8.dll
+make -C native test   # tests of the parts that need neither the game nor Windows
 ```
 
 How to run it on the host and on the guest is in [docs/lan-coop.md](docs/lan-coop.md).

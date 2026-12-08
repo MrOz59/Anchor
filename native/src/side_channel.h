@@ -5,6 +5,7 @@
 #pragma once
 
 #include "core.h"
+#include "bounds.h"
 #include "backpack.h"
 #include "characters.h"
 
@@ -50,6 +51,7 @@ enum SideKind : uint8_t {
 };
 
 uint32_t first_missing(const Blob& blob);
+
 void send_ask(SOCKET udp, const sockaddr_in& to, SideKind kind, uint32_t first);
 void ask_pieces(SOCKET udp, const sockaddr_in& to, SideKind kind, Blob& blob);
 
@@ -72,6 +74,7 @@ struct Mirror {
     Backpack pending;    // guest: a complete one not put into the game yet
     uint32_t have;       // guest: the newest version received whole
     ULONGLONG asked;
+    ULONGLONG traced;    // guest, with ANCHOR_TRACE: when its progress was last told
 };
 
 bool mirror_offer(Mirror& mirror, char* data, uint32_t size);

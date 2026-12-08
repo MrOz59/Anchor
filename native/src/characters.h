@@ -25,6 +25,7 @@ extern int g_sent_character_count;
 extern ULONGLONG g_character_asked;
 void character_id(const CustomCharacter& character, char* text);
 bool same_character(const CustomCharacter& a, const CustomCharacter& b);
+bool plausible_character(const CustomCharacter& character);
 
 // The character's face. The character creator's result is one record per custom head in the client's
 // character-creation holder (+0x48: vector of 0xE8-byte records), read from the save on the host's

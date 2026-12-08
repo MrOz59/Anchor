@@ -2,6 +2,7 @@
 // blocks (audio, input) when its game starts.
 
 #include "join.h"
+#include "secure.h"
 #include "characters.h"
 #include "log.h"
 #include "net.h"
@@ -109,7 +110,7 @@ void start_asking_host(float delay) {
     post_ui_tick(delay);
 }
 
-static bool parse_address(const char* text, sockaddr_in& address) {
+bool parse_address(const char* text, sockaddr_in& address) {
     char ip[64];
     const char* colon = strchr(text, ':');
     size_t length = colon ? (size_t)(colon - text) : strlen(text);
@@ -121,6 +122,14 @@ static bool parse_address(const char* text, sockaddr_in& address) {
     address.sin_addr.s_addr = inet_addr(ip);
     address.sin_port = htons((u_short)(colon ? atoi(colon + 1) : kDefaultPort));
     return address.sin_addr.s_addr != INADDR_NONE;
+}
+
+// Guest: whether a datagram comes from the host it joins. Always true when the host's address is not
+// known (the old mode, with -Client.ServerIp).
+bool from_host(const sockaddr_in& from) {
+    sockaddr_in host;
+    if (!g_join_address[0] || !parse_address(g_join_address, host)) return true;
+    return from.sin_addr.s_addr == host.sin_addr.s_addr && from.sin_port == host.sin_port;
 }
 
 void ask_host() {
@@ -156,16 +165,18 @@ void ask_host() {
     memcpy(hello, kSideMagic, 8);
     hello[8] = kHello;
     memcpy(hello + 9, g_guest_id, 16);
-    sendto(udp, hello, sizeof hello, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, hello, sizeof hello, host);
     fd_set readable;
     FD_ZERO(&readable);
     FD_SET(udp, &readable);
     timeval wait = {0, 300000};
     char reply[256];
-    int got = select(0, &readable, nullptr, nullptr, &wait) == 1 ? recv(udp, reply, sizeof reply, 0) : -1;
+    sockaddr_in from = {};
+    int got = select(0, &readable, nullptr, nullptr, &wait) == 1 ? receive_opened(udp, reply, sizeof reply, from) : kNothingToRead;
     closesocket(udp);
     Welcome welcome;
-    if (got < 9 + (int)sizeof welcome || memcmp(reply, kSideMagic, 8) != 0 || reply[8] != kWelcome) {
+    if (got < 9 + (int)sizeof welcome || from.sin_addr.s_addr != host.sin_addr.s_addr || from.sin_port != host.sin_port ||
+        memcmp(reply, kSideMagic, 8) != 0 || reply[8] != kWelcome) {
         if (g_hello_tries++ % 10 == 0) log_line("the host %s does not answer yet", g_join_address);
         return;
     }

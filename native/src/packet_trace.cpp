@@ -280,10 +280,11 @@ static void report_fates() {
     g_last_report = now;
     for (int i = 0; i < g_twin_count; i++) {
         Twin& twin = g_twins[i];
-        log_line("UDP port %d since the last report: %u datagrams sent, %u received", twin.port,
-                 twin.sent - twin.reported_sent, twin.received - twin.reported_received);
+        log_line("UDP port %d since the last report: %u datagrams sent (largest %u bytes, %u in IP fragments), %u received", twin.port,
+                 twin.sent - twin.reported_sent, twin.largest, twin.fragmented, twin.received - twin.reported_received);
         twin.reported_sent = twin.sent;
         twin.reported_received = twin.received;
+        twin.largest = twin.fragmented = 0;
     }
     for (Fates& one : g_fates) {
         if (!one.manager || !memcmp(one.count, one.reported, sizeof one.count)) continue;

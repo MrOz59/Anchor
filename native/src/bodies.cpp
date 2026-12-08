@@ -2,6 +2,7 @@
 // experiments with them.
 
 #include "bodies.h"
+#include "secure.h"
 #include "characters.h"
 #include "log.h"
 #include "net.h"
@@ -247,7 +248,7 @@ void announce_bodies() {
         sockaddr_in peer = field<sockaddr_in>(connection, kConnectionPeer);
         EnterCriticalSection(&g_lock);
         SOCKET udp = find_twin(g_port);
-        if (udp != INVALID_SOCKET) sendto(udp, datagram, sizeof datagram, 0, (const sockaddr*)&peer, sizeof peer);
+        if (udp != INVALID_SOCKET) send_sealed(udp, datagram, sizeof datagram, peer);
         LeaveCriticalSection(&g_lock);
     }
 }

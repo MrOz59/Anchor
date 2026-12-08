@@ -8,7 +8,7 @@
 namespace anchor {
 
 // The journal entries' states, sent to the guests as a Mirror.
-Mirror g_journal_mirror = {kAskJournal, kJournal, {}, {}, {}, 0, 0};
+Mirror g_journal_mirror = {kAskJournal, kJournal, {}, {}, {}, 0, 0, 0};
 // The journal shows what two things say, both kept on the client's side and both filled by the
 // server's journal in single player, where client and server share the process:
 // - each journal entry's state (active, done and so on) is a byte in one table the game keeps for the
@@ -207,6 +207,11 @@ void sync_closed_entries(bool now) {
 
 // Guest, from the party HUD's update (the client's thread).
 void apply_journal() {
+    // A snapshot waits until the game has its table of journal states (with a slow network it can
+    // come while the level still loads).
+    char* begin = *(char**)kJournalEntries;
+    char* end = *(char**)(kJournalEntries + 8);
+    if (!begin || end <= begin) return;
     EnterCriticalSection(&g_lock);
     Backpack pending = g_journal_mirror.pending;
     if (pending.ready) g_journal_mirror.pending = {};
@@ -216,9 +221,11 @@ void apply_journal() {
     if (pending.size >= 4) memcpy(&with, pending.data, 4);
     if (pending.size >= 8 + with * 8) memcpy(&hidden, pending.data + 4 + with * 8, 4);
     if (pending.size >= 12 + with * 8 + hidden * 8) memcpy(&closed, pending.data + 8 + with * 8 + hidden * 8, 4);
-    char* begin = *(char**)kJournalEntries;
-    char* end = *(char**)(kJournalEntries + 8);
-    if (pending.size != 12 + with * 8 + hidden * 8 + closed * 4 || !begin || end <= begin) {
+    if (pending.size != 12 + with * 8 + hidden * 8 + closed * 4) {
+        log_line("journal: version %u from the host does not hold what it says (%u bytes): asking for it again", pending.version, pending.size);
+        EnterCriticalSection(&g_lock);
+        g_journal_mirror.have = 0;
+        LeaveCriticalSection(&g_lock);
         free(pending.data);
         return;
     }

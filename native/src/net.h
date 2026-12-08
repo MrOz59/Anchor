@@ -33,7 +33,12 @@ struct Twin {
     SOCKET udp;
     unsigned sent, received;  // datagrams
     unsigned reported_sent, reported_received;
+    // Since the last report: the largest datagram sent (sealed), and how many did not fit in one
+    // Ethernet frame (more than 1472 bytes of UDP payload): those travel as IP fragments.
+    unsigned largest, fragmented;
 };
+
+const int kOneFrame = 1472;  // UDP payload that fits a 1500-byte Ethernet frame
 
 extern bool g_joined;
 extern int g_port;

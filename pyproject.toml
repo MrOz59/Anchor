@@ -12,7 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 # The in-game test rig (python -m anchor.lab) and the companion orders' key presses.
-lab = ["python-xlib", "Pillow"]
+lab = ["python-xlib", "Pillow", "cryptography>=44"]
 # tools/re: analysis of a memory dump of the running game.
 re = ["numpy", "capstone"]
 

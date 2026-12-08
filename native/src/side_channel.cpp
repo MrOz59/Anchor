@@ -3,6 +3,8 @@
 // dispatch of each kind of datagram.
 
 #include "side_channel.h"
+#include "secure.h"
+#include "join.h"
 #include "backpack.h"
 #include "characters.h"
 #include "fog.h"
@@ -29,7 +31,7 @@ static void send_pieces(SOCKET udp, const sockaddr_in& to, SideKind kind, const 
         memcpy(datagram + 13, &offset, 4);
         memcpy(datagram + 17, &length, 4);
         if (length) memcpy(datagram + 21, blob.data + offset, length);
-        sendto(udp, datagram, 21 + length, 0, (const sockaddr*)&to, sizeof to);
+        send_sealed(udp, datagram, 21 + length, to);
     }
 }
 
@@ -40,7 +42,7 @@ static bool receive_piece(Blob& blob, const char* data, int size) {
     memcpy(&total, data, 4);
     memcpy(&offset, data + 4, 4);
     memcpy(&length, data + 8, 4);
-    if (total > kFaceMax || (int)(12 + length) > size || offset + length > total || offset % kFaceChunk) return false;
+    if (!piece_fits(total, offset, length, size - 12, kFaceChunk, kFaceMax)) return false;
     if (!blob.data) {
         blob.data = (char*)malloc(total ? total : 1);
         if (!blob.data) return false;
@@ -70,7 +72,7 @@ void send_ask(SOCKET udp, const sockaddr_in& to, SideKind kind, uint32_t first) 
     memcpy(ask, kSideMagic, 8);
     ask[8] = kind;
     memcpy(ask + 9, &first, 4);
-    sendto(udp, ask, sizeof ask, 0, (const sockaddr*)&to, sizeof to);
+    send_sealed(udp, ask, sizeof ask, to);
 }
 
 // Asks for the first piece still missing, at most every 30 ms.
@@ -112,7 +114,7 @@ static void mirror_send(SOCKET udp, const sockaddr_in& to, Mirror& mirror, uint3
         uint32_t head[4] = {sending.version, sending.size, offset, length};
         memcpy(datagram + 9, head, sizeof head);
         memcpy(datagram + 25, sending.data + offset, length);
-        sendto(udp, datagram, 25 + length, 0, (const sockaddr*)&to, sizeof to);
+        send_sealed(udp, datagram, 25 + length, to);
     }
 }
 
@@ -131,8 +133,7 @@ static void mirror_receive(Mirror& mirror, const char* body, int size) {
     memcpy(head, body, sizeof head);
     uint32_t version = head[0], total = head[1], offset = head[2], length = head[3];
     Backpack& receiving = mirror.receiving;
-    if (version <= mirror.have || total > kBackpackMax || (int)(16 + length) > size || offset + length > total || offset % kBackpackChunk)
-        return;
+    if (version <= mirror.have || !piece_fits(total, offset, length, size - 16, kBackpackChunk, kBackpackMax)) return;
     if (receiving.version != version || !receiving.data) {
         free(receiving.data);
         receiving = {};
@@ -155,6 +156,13 @@ static void mirror_receive(Mirror& mirror, const char* body, int size) {
 // Guest: asks for newer versions every second, and for missing pieces quickly. Call with g_lock held.
 void mirror_ask(SOCKET udp, const sockaddr_in& host, Mirror& mirror) {
     ULONGLONG now = GetTickCount64();
+    if (g_trace && mirror.receiving.data && now >= mirror.traced + 5000) {
+        mirror.traced = now;
+        uint32_t pieces = (mirror.receiving.size + kBackpackChunk - 1) / kBackpackChunk, have = 0;
+        for (uint32_t i = 0; i < pieces; i++) have += mirror.receiving.pieces[i] != 0;
+        log_line("side channel %d: receiving version %u, %u of %u pieces (version %u whole)", mirror.answer, mirror.receiving.version,
+                 have, pieces, mirror.have);
+    }
     if (now < mirror.asked + (mirror.receiving.data ? 30 : 1000)) return;
     mirror.asked = now;
     char ask[9 + 12];
@@ -162,12 +170,13 @@ void mirror_ask(SOCKET udp, const sockaddr_in& host, Mirror& mirror) {
     ask[8] = mirror.ask;
     uint32_t values[3] = {mirror.have, mirror.receiving.version, backpack_first_missing(mirror.receiving)};
     memcpy(ask + 9, values, sizeof values);
-    sendto(udp, ask, sizeof ask, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, ask, sizeof ask, host);
 }
 
 // Call with g_lock held. True when the datagram was the DLLs' own.
 bool side_datagram(SOCKET udp, const char* packet, int size, const sockaddr_in& from) {
     if (size < 9 || memcmp(packet, kSideMagic, sizeof kSideMagic) != 0) return false;
+    if (!g_host && !from_host(from)) return true;  // a guest takes the DLLs' datagrams from its host only
     uint8_t kind = (uint8_t)packet[8];
     uint32_t first = 0;
     if (size >= 13) memcpy(&first, packet + 9, 4);
@@ -176,7 +185,7 @@ bool side_datagram(SOCKET udp, const char* packet, int size, const sockaddr_in& 
         memcpy(reply, kSideMagic, 8);
         reply[8] = kCharacter;
         memcpy(reply + 9, &g_character, sizeof g_character);
-        sendto(udp, reply, sizeof reply, 0, (const sockaddr*)&from, sizeof from);
+        send_sealed(udp, reply, sizeof reply, from);
         bool listed = false;
         for (int i = 0; i < g_sent_character_count && !listed; i++)
             listed = g_sent_character[i].sin_addr.s_addr == from.sin_addr.s_addr && g_sent_character[i].sin_port == from.sin_port;
@@ -191,8 +200,15 @@ bool side_datagram(SOCKET udp, const char* packet, int size, const sockaddr_in& 
         if (receive_piece(g_face, packet + 9, size - 9))
             log_line(g_face.size ? "got the host's character's face: %u bytes" : "the host's character has no face record (%u)", g_face.size);
     } else if (kind == kCharacter && !g_host && !g_have_character && size >= 9 + (int)sizeof(CustomCharacter)) {
-        memcpy(&g_character, packet + 9, sizeof g_character);
-        g_character.name[sizeof g_character.name - 1] = 0;
+        CustomCharacter character;
+        memcpy(&character, packet + 9, sizeof character);
+        character.name[sizeof character.name - 1] = 0;
+        if (!plausible_character(character)) {
+            log_line("the host's character has values the character creator does not make (class %d, gender %d, race %d): ignored",
+                     character.values[0], character.values[3], character.values[4]);
+            return true;
+        }
+        g_character = character;
         g_have_character = true;
         log_line("got the host's character: %s (%d %d %d %d %d %d)", g_character.name, g_character.values[0],
                  g_character.values[1], g_character.values[2], g_character.values[3], g_character.values[4],
@@ -218,7 +234,7 @@ bool side_datagram(SOCKET udp, const char* packet, int size, const sockaddr_in& 
         memcpy(reply, kSideMagic, 8);
         reply[8] = kWelcome;
         memcpy(reply + 9, &welcome, sizeof welcome);
-        sendto(udp, reply, sizeof reply, 0, (const sockaddr*)&from, sizeof from);
+        send_sealed(udp, reply, sizeof reply, from);
         log_line("a guest says hello: %s", !welcome.playing ? "no campaign loaded yet"
                                            : welcome.known ? welcome.name : "it has no character in this campaign yet");
     } else if (kind == kOfferCharacter && g_host && size >= 9 + 16 + (int)sizeof(CustomCharacter) + 4) {
@@ -229,6 +245,11 @@ bool side_datagram(SOCKET udp, const char* packet, int size, const sockaddr_in& 
         CustomCharacter offered;
         memcpy(&offered, packet + 9, sizeof offered);
         offered.name[sizeof offered.name - 1] = 0;
+        if (!plausible_character(offered)) {
+            log_line("a guest offers a character with values the character creator does not make (class %d, gender %d, race %d): ignored",
+                     offered.values[0], offered.values[3], offered.values[4]);
+            return true;
+        }
         GuestCharacter* guest = guest_character(from);
         if (!guest && g_guest_character_count < (int)(sizeof g_guest_characters / sizeof g_guest_characters[0]) &&
             (guest = (GuestCharacter*)calloc(1, sizeof(GuestCharacter))))
@@ -335,7 +356,7 @@ void send_screen_state(SOCKET udp, const sockaddr_in& host) {
     memcpy(datagram, kSideMagic, 8);
     datagram[8] = kScreenState;
     datagram[9] = g_hud_visible ? 1 : 0;
-    sendto(udp, datagram, sizeof datagram, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, datagram, sizeof datagram, host);
 }
 
 // Guest: asks the host for its character, once a second until it answers. Call with g_lock held.
@@ -347,7 +368,7 @@ void ask_character(SOCKET udp, const sockaddr_in& host) {
     char ask[9];
     memcpy(ask, kSideMagic, 8);
     ask[8] = kAskCharacter;
-    sendto(udp, ask, sizeof ask, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, ask, sizeof ask, host);
 }
 
 // Guest: asks for the first piece of the host's face it is missing. Call with g_lock held.

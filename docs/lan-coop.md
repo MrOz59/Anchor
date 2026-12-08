@@ -32,8 +32,12 @@ environment variables in the launcher (in Heroic: game settings, Advanced):
 
 | Who | Variables | Game argument |
 |-----|-----------|---------------|
-| Host | `WINEDLLOVERRIDES=dinput8=n,b` and `ANCHOR=host` | none |
-| Guest | `WINEDLLOVERRIDES=dinput8=n,b` and `ANCHOR=join:<host address>:25200` | none |
+| Host | `WINEDLLOVERRIDES=dinput8=n,b`, `ANCHOR=host` and `ANCHOR_KEY=<passphrase>` | none |
+| Guest | `WINEDLLOVERRIDES=dinput8=n,b`, `ANCHOR=join:<host address>:25200` and `ANCHOR_KEY=<passphrase>` | none |
+
+`ANCHOR_KEY` is a passphrase the players agree on (8 to 255 characters, the same on every game). Every
+datagram between the games is encrypted and authenticated with a key made from it (see "Security"
+below). Without it the DLL does nothing.
 
 The host loads its save as usual. The guest opens the game and presses a key (or clicks) on the
 title screen, as for playing alone. That press on the title screen is what ties the keyboard or
@@ -53,7 +57,7 @@ still in the menu, the DLL waits.
 
 - Both copies must be the same version (patch 11) and use the same data: the same `-dataPath` on
   both, or on neither. On another version of the game the DLL does nothing.
-- Without `ANCHOR` the DLL only forwards the DirectInput calls. Without `WINEDLLOVERRIDES` Wine
+- Without `ANCHOR` (or without `ANCHOR_KEY`) the DLL only forwards the DirectInput calls. Without `WINEDLLOVERRIDES` Wine
   does not even load it.
 - On the guest, the DLL also adjusts two things the game decides by itself. It uses the host's
   packet encoding; without it the guest misreads the world's first packet and disconnects. And it
@@ -277,6 +281,43 @@ still in the menu, the DLL waits.
 - A guest that hangs or is force-closed: the server kept its connection forever, and the host's next
   region change or load stayed on the loading screen. Now, 25 seconds after the guest stops
   answering, the host's DLL closes that connection.
-- The port has no password and no encryption. Use it only on a trusted network.
+- Security (since 2026-12-08). The games' datagrams, the game's own packets and the DLLs', are
+  sealed with ChaCha20-Poly1305 (RFC 8439, [Monocypher](https://monocypher.org) 4.0.2 in
+  `native/vendor/`). The key comes from `ANCHOR_KEY` through Argon2id (16 MiB, 3 passes, about 25 ms
+  at start). Each game seals with a key of its own, made from the shared key and a random 64-bit
+  sender id, and numbers its datagrams; a receiver refuses a number it saw (a window of 2048). A
+  datagram that does not open is dropped before the game or the DLL reads any of it, so whoever
+  reaches the port without the passphrase can neither talk to the games' packet readers nor read the
+  traffic. The format is in `native/src/seal.h`. `anchor/seal.py` does the same in Python, and both
+  are checked against one vector (`make -C native test`, `tests/test_seal.py`).
+  - Before that, a single forged datagram could overflow the heap of either game: the checks on the
+    pieces of the DLLs' transfers (faces, builds, backpack, journal, pins, fog) were done in 32 bits,
+    and a length near 2^32 wrapped them. They are now done in 64 bits in one place
+    (`native/src/bounds.h`, tested with forged values in `native/tests/bounds_test.cpp`), a piece
+    must be exactly what a sender makes, a guest takes the DLLs' datagrams from its host only, and
+    the characters the games exchange must have a class, gender and race the creator makes.
+  - What it does not do: players who have the passphrase trust each other (a guest can still send
+    the host whatever its game sends). There is no key exchange or forward secrecy: anyone who learns
+    the passphrase and recorded the traffic can read it. Choose a passphrase that is hard to guess.
+- Real networks (measured on 2026-12-08, on one machine through the test aid below).
+  - Datagram sizes: the game's packets are at most 1,600 bytes (1,633 sealed), whatever the frame
+    size: 4,096 bytes is a frame's budget, which the engine splits into packets. Only a few dozen
+    packets go over 1,472 bytes (one Ethernet frame) and travel as two IP fragments, all while the
+    guest gets the world when it joins; afterwards they stay under 300 bytes. Host to guest is about
+    60 datagrams a second, guest to host 30. The engine has no setting for its packet size.
+  - With 2% loss and 30 ms +- 10 ms each way, the guest joins as fast as without (14 s) and gets
+    everything. With 5% loss, 80 ms +- 30 ms and 1% duplicates, it joins in 36 s, and the journal, map
+    pins, quest markers, backpack and faces come whole.
+  - Found that way and fixed: the journal and map snapshots were dropped without a word when they came
+    before the level's journal and map existed (a slow network makes them come during the load); they
+    now wait. The first replay window (64) refused a third of the game's packets under jitter.
+  - Jitter costs a lot: the engine counts a packet that comes out of order as lost and sends its
+    content again. Under 80 ms +- 30 ms without any loss, the host counted 59% of its ghost packets
+    to the guest as lost. Things still arrive, later. A short reorder buffer in the DLL (the sealed
+    datagrams are numbered) would hand them to the game in order: not done yet.
+  - The test aid: `ANCHOR_NETEM="loss=5,delay=80,jitter=30,dup=1"` on a game makes its outgoing
+    datagrams go through a simulated network (lost %, delay ms +- jitter ms, so also out of order,
+    sent twice %). Set it on both games for both directions. Testing between two machines on a real
+    network is still to do.
 - Do not use `ANCHOR=join` with the official multiplayer: it replaces the online service's sockets.
 - The log is in the game folder: `anchor-host.log` or `anchor-join.log`.

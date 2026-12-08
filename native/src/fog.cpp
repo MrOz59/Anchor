@@ -1,6 +1,7 @@
 // A map's fog of war on a guest's game, and the map screen's answer.
 
 #include "fog.h"
+#include "secure.h"
 #include "log.h"
 #include "side_channel.h"
 
@@ -114,7 +115,7 @@ void send_fog(SOCKET udp, const sockaddr_in& to, uint32_t map, uint32_t request,
         uint32_t head[6] = {map, request, g_fog_sent.flag, g_fog_sent.size, offset, length};
         memcpy(datagram + 9, head, sizeof head);
         memcpy(datagram + 33, g_fog_sent.data + offset, length);
-        sendto(udp, datagram, 33 + length, 0, (const sockaddr*)&to, sizeof to);
+        send_sealed(udp, datagram, 33 + length, to);
     }
 }
 
@@ -144,8 +145,8 @@ void receive_fog(const char* data, int size) {
     if (size < (int)sizeof head) return;
     memcpy(head, data, sizeof head);
     uint32_t map = head[0], request = head[1], total = head[3], offset = head[4], length = head[5];
-    if (!g_fog.waiting || g_fog.complete || map != g_fog.map || request != g_fog.request || !total || total > kFogMax ||
-        (int)(sizeof head + length) > size || offset + length > total || offset % kFogChunk)
+    if (!g_fog.waiting || g_fog.complete || map != g_fog.map || request != g_fog.request || !total ||
+        !piece_fits(total, offset, length, size - (int)sizeof head, kFogChunk, kFogMax))
         return;
     if (!g_fog.packed) {
         g_fog.packed = (char*)malloc(total);
@@ -176,7 +177,7 @@ void ask_fog(SOCKET udp, const sockaddr_in& host) {
     ask[8] = kAskFog;
     uint32_t values[3] = {g_fog.map, g_fog.request, fog_first_missing()};
     memcpy(ask + 9, values, sizeof values);
-    sendto(udp, ask, sizeof ask, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, ask, sizeof ask, host);
 }
 // Host: the server map manager's listener (entry 0x141E44B70, handler 0x14336BDC0), kept for the fog
 // tree. Guest: the map screen's listener (entry 0x141E73D90, handler 0x1434847CF) holds the server's

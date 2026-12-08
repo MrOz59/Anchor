@@ -152,6 +152,14 @@ channel, with the engine's own reliable delivery.
 What the DLL already changes in this layer: it fixes the guest's packet encoding and raises its frame
 size, so that the campaign's large ghosts fit.
 
+- **Packets and frames.** A packet is at most about 1,600 bytes (a memory socket holds 0x642), whatever
+  the frame size: `MaxServerFrameSize` (4,096) is what one frame may carry, split into packets.
+  `NetworkSettings` has no packet size to lower.
+- **Out of order is lost.** Each packet's fate goes back to its ghost manager (delivered 1, lost 0,
+  forgotten 2; `kGhostManagerFate`). A packet that comes after a later one counts as lost, and its
+  content is sent again: under 80 ms +- 30 ms of jitter without any loss, 59% of the host's ghost
+  packets to a guest counted as lost (2026-12-08, `ANCHOR_NETEM`). On a LAN without jitter, none.
+
 ## Sub-levels
 
 Parts of a level (and scenes such as the paperdoll's) are sub-levels. The server asks every client to

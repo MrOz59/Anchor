@@ -2,6 +2,7 @@
 // transfer, and the guest's copy.
 
 #include "backpack.h"
+#include "secure.h"
 #include "hud.h"
 #include "log.h"
 #include "party.h"
@@ -35,20 +36,19 @@ void send_backpack(SOCKET udp, const sockaddr_in& to, uint32_t first) {
         memcpy(datagram + 17, &offset, 4);
         memcpy(datagram + 21, &length, 4);
         memcpy(datagram + 25, g_backpack.data + offset, length);
-        sendto(udp, datagram, 25 + length, 0, (const sockaddr*)&to, sizeof to);
+        send_sealed(udp, datagram, 25 + length, to);
     }
 }
 
 // Guest: one piece; a snapshot that completes waits for the game's thread. Call with g_lock held.
 void receive_backpack(const char* data, int size) {
+    if (size < 16) return;
     uint32_t version, total, offset, length;
     memcpy(&version, data, 4);
     memcpy(&total, data + 4, 4);
     memcpy(&offset, data + 8, 4);
     memcpy(&length, data + 12, 4);
-    if (version <= g_backpack_have || total > kBackpackMax || (int)(16 + length) > size || offset + length > total ||
-        offset % kBackpackChunk)
-        return;
+    if (size < 16 || version <= g_backpack_have || !piece_fits(total, offset, length, size - 16, kBackpackChunk, kBackpackMax)) return;
     if (g_backpack.version != version || !g_backpack.data) {
         free(g_backpack.data);
         g_backpack = {};
@@ -80,7 +80,7 @@ void ask_backpack(SOCKET udp, const sockaddr_in& host) {
     memcpy(ask + 9, &g_backpack_have, 4);
     memcpy(ask + 13, &g_backpack.version, 4);
     memcpy(ask + 17, &first, 4);
-    sendto(udp, ask, sizeof ask, 0, (const sockaddr*)&host, sizeof host);
+    send_sealed(udp, ask, sizeof ask, host);
 }
 
 // The party's backpack. Each human server player has an inventory (BWInventory, server class table
@@ -248,6 +248,7 @@ static const char* find_record(const Backpack& snapshot, uint32_t id, uint32_t* 
         uint32_t item, size;
         memcpy(&item, snapshot.data + at, 4);
         memcpy(&size, snapshot.data + at + 4, 4);
+        if (size > snapshot.size - at - 8) return nullptr;
         if (item == id) {
             *length = size;
             return snapshot.data + at + 8;
@@ -326,7 +327,7 @@ void apply_backpack() {
         uint32_t id, size, before = 0;
         memcpy(&id, snapshot.data + at, 4);
         memcpy(&size, snapshot.data + at + 4, 4);
-        if (at + 8 + size > snapshot.size) break;
+        if (size > snapshot.size - at - 8) break;
         char* record = snapshot.data + at + 8;
         const char* old = find_record(g_backpack_applied, id, &before);
         bool present = false;

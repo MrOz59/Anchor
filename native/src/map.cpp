@@ -11,9 +11,9 @@
 namespace anchor {
 
 // The map pins' states on the client, sent to the guests as a Mirror.
-Mirror g_pins_mirror = {kAskPins, kPins, {}, {}, {}, 0, 0};
+Mirror g_pins_mirror = {kAskPins, kPins, {}, {}, {}, 0, 0, 0};
 // The map's dynamic pins, sent to the guests as a Mirror.
-Mirror g_dynamic_pins_mirror = {kAskDynamicPins, kDynamicPins, {}, {}, {}, 0, 0};
+Mirror g_dynamic_pins_mirror = {kAskDynamicPins, kDynamicPins, {}, {}, {}, 0, 0, 0};
 
 // Diagnostics (ANCHOR_TRACE): the first 40 events that the map's sub-area entities get, with the
 // stack (see "The local map's sub-area name").
@@ -170,15 +170,20 @@ static bool put_pin_state(char* manager, uint32_t id, uint32_t state) {
 
 // Guest, from the party HUD's update (the client's thread).
 void apply_pins() {
+    char* manager = *(char**)kMapManagers;
+    if (!manager) return;  // the snapshot waits for the level's map manager
     EnterCriticalSection(&g_lock);
     Backpack pending = g_pins_mirror.pending;
     if (pending.ready) g_pins_mirror.pending = {};
     LeaveCriticalSection(&g_lock);
     if (!pending.ready) return;
-    char* manager = *(char**)kMapManagers;
     uint32_t count = 0;
     if (pending.size >= 4) memcpy(&count, pending.data, 4);
-    if (!manager || pending.size != 4 + count * 8 + 6) {
+    if (pending.size != 4 + (uint64_t)count * 8 + 6) {
+        log_line("map pins: version %u from the host does not hold what it says (%u bytes): asking for it again", pending.version, pending.size);
+        EnterCriticalSection(&g_lock);
+        g_pins_mirror.have = 0;
+        LeaveCriticalSection(&g_lock);
         free(pending.data);
         return;
     }
@@ -293,14 +298,16 @@ void build_dynamic_pins() {
 
 // Guest, from the party HUD's update (the client's thread).
 void apply_dynamic_pins() {
+    // The snapshot waits for the level's map manager and its maps' records.
+    char* manager = *(char**)kMapManagers;
+    char* maps[256];
+    int local = manager ? dynamic_pin_maps(manager, maps, 256) : 0;
+    if (!local) return;
     EnterCriticalSection(&g_lock);
     Backpack pending = g_dynamic_pins_mirror.pending;
     if (pending.ready) g_dynamic_pins_mirror.pending = {};
     LeaveCriticalSection(&g_lock);
     if (!pending.ready) return;
-    char* manager = *(char**)kMapManagers;
-    char* maps[256];
-    int local = manager ? dynamic_pin_maps(manager, maps, 256) : 0;
     const char* at = pending.data;
     const char* end = pending.data + pending.size;
     uint32_t count = 0, copied = 0, missing = 0, shown = 0, flags_changed = 0;

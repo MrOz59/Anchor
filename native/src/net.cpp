@@ -2,6 +2,8 @@
 // guest's client connected to it.
 
 #include "net.h"
+#include "secure.h"
+#include "seal.h"
 #include "backpack.h"
 #include "characters.h"
 #include "fog.h"
@@ -165,7 +167,7 @@ static SOCKET open_twin(int port) {
         return INVALID_SOCKET;
     }
     g_failed_port = 0;
-    g_twins[g_twin_count++] = {port, udp, 0, 0, 0, 0};
+    g_twins[g_twin_count++] = {port, udp, 0, 0, 0, 0, 0, 0};
     log_line("UDP port %d open", port);
     return udp;
 }
@@ -255,6 +257,16 @@ ULONGLONG silent_for(const sockaddr_in& who) {
     return result;
 }
 
+// The next datagram on a twin socket that opens with the players' key (see secure.cpp), or
+// kNothingToRead. The ones that do not open are dropped on the way.
+static int read_twin(SOCKET udp, char* packet, int capacity, sockaddr_in& from) {
+    for (int dropped = 0; dropped < 64; dropped++) {
+        int got = receive_opened(udp, packet, capacity, from);
+        if (got != kRefused) return got;
+    }
+    return kNothingToRead;
+}
+
 static int receive_hook(MemorySocket* socket, void* buffer, int capacity, int* extra) {
     if (!g_host) unblock_guest();
     int size = g_receive(socket, buffer, capacity, extra);
@@ -274,24 +286,20 @@ static int receive_hook(MemorySocket* socket, void* buffer, int capacity, int* e
     int result = -1;
     SOCKET udp = g_host && port == g_port ? open_twin(port) : find_twin(port);
     if (udp != INVALID_SOCKET) {
-        static char packet[65536];  // any datagram fits, so an oversized one is seen and dropped whole (g_lock held)
+        static char packet[4096];  // more than a sealed datagram holds (g_lock held)
         sockaddr_in from = {};
-        int from_size = sizeof from;
-        int got = recvfrom(udp, packet, sizeof packet, 0, (sockaddr*)&from, &from_size);
+        int got = read_twin(udp, packet, sizeof packet, from);
         // The DLLs' own datagrams are taken out here; the game gets the next one.
-        for (int skipped = 0; got > 0 && got <= kMaxPacket && from_size == sizeof from && skipped < 64 &&
-                              side_datagram(udp, packet, got, from);
-             skipped++) {
+        for (int skipped = 0; got > 0 && got <= kMaxPacket && skipped < 64 && side_datagram(udp, packet, got, from); skipped++) {
             if (g_host && packet[8] != kHello) heard_from(from);
-            from_size = sizeof from;
-            got = recvfrom(udp, packet, sizeof packet, 0, (sockaddr*)&from, &from_size);
+            got = read_twin(udp, packet, sizeof packet, from);
         }
         // An empty or oversized datagram cannot be a packet of the game: drop it.
         if (got > kMaxPacket) {
             if (g_oversized++ < 5) log_line("dropped a datagram of %d bytes on UDP port %d (more than %d)", got, port, kMaxPacket);
-        } else if (got > 0 && from_size == sizeof from && side_datagram(udp, packet, got, from)) {
+        } else if (got > 0 && side_datagram(udp, packet, got, from)) {
             if (g_host && packet[8] != kHello) heard_from(from);
-        } else if (got > 0 && from_size == sizeof from) {
+        } else if (got > 0) {
             memcpy(buffer, packet, got);
             memset(socket->peer.bytes, 0, sizeof(sockaddr_in));
             memcpy(socket->peer.bytes, &from, sizeof from);
@@ -334,9 +342,15 @@ static bool send_hook(MemorySocket* socket, const void* data, int size, int extr
     EnterCriticalSection(&g_lock);
     use_host_encoding();
     SOCKET udp = open_twin(port);
-    bool sent = udp != INVALID_SOCKET && sendto(udp, (const char*)data, size, 0, (sockaddr*)&to, sizeof to) == size;
+    bool sent = udp != INVALID_SOCKET && send_sealed(udp, data, size, to) == size;
     for (int i = 0; sent && i < g_twin_count; i++)
-        if (g_twins[i].udp == udp) g_twins[i].sent++;
+        if (g_twins[i].udp == udp) {
+            Twin& twin = g_twins[i];
+            twin.sent++;
+            unsigned wire = (unsigned)(size + kSealOverhead);
+            if (wire > twin.largest) twin.largest = wire;
+            if (wire > kOneFrame) twin.fragmented++;
+        }
     bool leaving = g_trace && is_disconnect(data, size);
     if (g_traced_out < g_trace || leaving) {
         g_traced_out++;

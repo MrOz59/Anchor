@@ -13,6 +13,9 @@
 // Settings come from the environment:
 //   ANCHOR=host[:port]   also open the twin of the server socket (default port 25200) at once,
 //                          so that the server hears clients it has never sent anything to
+//   ANCHOR_KEY=passphrase the same on every player's game (8 to 255 characters): the datagrams
+//                          between the games are encrypted and authenticated with a key made from it
+//                          (see secure.cpp); without it the DLL does nothing
 //   ANCHOR=join          the above rules, and a client started with -Client.ServerIp <address>
 //                          connects through memory sockets (so through UDP) to that address, with
 //                          the host's packet encoding and the host's frame size (see net.cpp)
@@ -43,6 +46,7 @@
 #include "record_header.h"
 #include "rules.h"
 #include "saves.h"
+#include "secure.h"
 #include "screens.h"
 #include "travel.h"
 #include "ui.h"
@@ -86,6 +90,7 @@ static void setup(HMODULE self) {
         log_line("this is not the game build the mod was made for (patch 11, build 922724): doing nothing");
         return;
     }
+    if (!install_seal()) return;
     g_host = host;
     if (!install_sockets() || !install_follow_host()) {
         log_line("cannot change a method table: %lu", GetLastError());

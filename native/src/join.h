@@ -43,6 +43,8 @@ extern HelloState g_hello;
 extern ULONGLONG g_hello_next;
 extern bool g_open_creator;
 void start_asking_host(float delay);
+bool parse_address(const char* text, sockaddr_in& address);
+bool from_host(const sockaddr_in& from);
 void ask_host();
 void install_ui_state_watch();
 void install_client_party_trace();

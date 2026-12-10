@@ -52,7 +52,7 @@ void log_stack() {
     char line[1000];
     int used = 0, found = 0;
     for (; slot < top && found < 160; slot++) {
-        if (*slot < kCodeStart + 8 || *slot >= kCodeEnd || !follows_call(*slot)) continue;
+        if (*slot < g_code_start + 8 || *slot >= g_code_end || !follows_call(*slot)) continue;
         used += snprintf(line + used, sizeof line - used, "%llx ", (unsigned long long)*slot);
         if (++found % 8 == 0) {
             log_line("    %s", line);
@@ -61,6 +61,8 @@ void log_stack() {
     }
     if (used) log_line("    %s", line);
 }
+
+GAME uintptr_t kDispatchReturn = 0x14304B8FC;  // where a message listener returns to in the dispatcher
 
 // The exact call chain from a context, as far as the unwind data goes (functions the protection
 // rewrote have none). In a frame that returns to the message dispatcher (0x14304B8FC), r14 is the message.
@@ -76,10 +78,10 @@ void log_unwound(const CONTEXT* c) {
         void* handler_data = nullptr;
         DWORD64 establisher = 0;
         RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, frame.Rip, entry, &frame, &handler_data, &establisher, nullptr);
-        if (!frame.Rip || frame.Rip < kImageBase || frame.Rip >= kImageBase + kImageSize) break;
+        if (!frame.Rip || frame.Rip < kImageBase || frame.Rip >= g_image_end) break;
         uint32_t ids[2] = {};
         SIZE_T got = 0;
-        if (frame.Rip == 0x14304B8FC && ReadProcessMemory(GetCurrentProcess(), (char*)frame.R14 + 8, ids, sizeof ids, &got) && got == sizeof ids)
+        if (frame.Rip == kDispatchReturn && ReadProcessMemory(GetCurrentProcess(), (char*)frame.R14 + 8, ids, sizeof ids, &got) && got == sizeof ids)
             used += snprintf(line + used, sizeof line - used, "[message %08x/%08x] ", ids[0], ids[1]);
     }
     log_line("  unwound: %s", line);
@@ -93,7 +95,7 @@ static LONG CALLBACK fault_logger(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
     if (record->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || g_faults_logged >= 3) return EXCEPTION_CONTINUE_SEARCH;
     uintptr_t at = (uintptr_t)record->ExceptionAddress;
-    if (at < kImageBase || at >= kImageBase + kImageSize) return EXCEPTION_CONTINUE_SEARCH;
+    if (at < kImageBase || at >= g_image_end) return EXCEPTION_CONTINUE_SEARCH;
     g_faults_logged++;
     const CONTEXT* c = info->ContextRecord;
     log_line("access violation at %p (%s %p); rcx %p rdx %p rbx %p rsi %p rdi %p", record->ExceptionAddress,
@@ -104,7 +106,7 @@ static LONG CALLBACK fault_logger(EXCEPTION_POINTERS* info) {
     char line[1000];
     int used = 0, found = 0;
     for (; slot < top && found < 40; slot++) {
-        if (*slot < kCodeStart + 8 || *slot >= kCodeEnd || !follows_call(*slot)) continue;
+        if (*slot < g_code_start + 8 || *slot >= g_code_end || !follows_call(*slot)) continue;
         used += snprintf(line + used, sizeof line - used, "%llx ", (unsigned long long)*slot);
         if (++found % 8 == 0) {
             log_line("    %s", line);
@@ -122,7 +124,7 @@ static LONG CALLBACK fault_logger(EXCEPTION_POINTERS* info) {
         uintptr_t table = 0;
         SIZE_T got = 0;
         if (r.value > 0x10000 && ReadProcessMemory(GetCurrentProcess(), (void*)r.value, &table, sizeof table, &got) && got == sizeof table &&
-            table >= kImageBase && table < kImageBase + kImageSize)
+            table >= kImageBase && table < g_image_end)
             used += snprintf(line + used, sizeof line - used, "%s->%llx ", r.name, (unsigned long long)table);
     }
     if (used) log_line("  tables: %s", line);

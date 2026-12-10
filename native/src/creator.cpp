@@ -64,14 +64,14 @@ void capture_my_build(char* party) {
 // when a level is loaded; in single player the server's character-creation manager answers at once,
 // from the save. The host keeps that answer to send to guests. A guest's game has no server of its
 // own, so nobody answers there, and the DLL does it with the host's character.
-const uintptr_t kCreatorHolderMethods = 0x141E84080;  // method table of the holder's listener (holder + 0x68)
-const uintptr_t kCreatorHolderHandler = 0x1434D0B22;  // entry 0: (listener, message)
+GAME uintptr_t kCreatorHolderMethods = 0x141E84080;  // method table of the holder's listener (holder + 0x68)
+GAME uintptr_t kCreatorHolderHandler = 0x1434D0B22;  // entry 0: (listener, message)
 const uint32_t kCreatorCategory = 0xA3E89A35;
 const uint32_t kAskCharacterData = 0xBECA5D35;      // CharacterCreationRequestPlayerCharacterDataMessage
 const uint32_t kCharacterData = 0xA5451D27;         // CharacterCreationResponsePlayerCharacterDataMessage
-const uintptr_t kCharacterDataMessage = 0x144B2BA43;  // makes one (0x68 bytes)
-const uintptr_t kCreatorDispatcher = 0x142907268;     // pointer to the dispatcher these messages go through
-const uintptr_t kMessageDestroy = 0x1438BBD35;        // void(message): a message that was not sent over the network
+GAME uintptr_t kCharacterDataMessage = 0x144B2BA43;  // makes one (0x68 bytes)
+GAME uintptr_t kCreatorDispatcher = 0x142907268;     // pointer to the dispatcher these messages go through
+GAME uintptr_t kMessageDestroy = 0x1438BBD35;        // void(message): a message that was not sent over the network
 static ClientPartyHandlerFn g_creator_holder = nullptr;
 
 static int g_creator_logged = 0;

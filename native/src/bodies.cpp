@@ -15,11 +15,11 @@ namespace anchor {
 const int kManagerReconcile = 0x1A8;
 const int kManagerCache = 0x790;       // the members' builds kept while they have no character: a tree by member id
 const int kManagerCacheRoot = 0x7B8;   // its root node (low bit: colour)
-const uintptr_t kCacheErase = 0x14338C289;  // (cache, member id): removes that member's build
-const uintptr_t kBuildStore = 0x14338D384;  // (cache, member id, creature): serializes the creature's build into the cache
-const uintptr_t kCacheSlot = 0x14337EA35;   // (cache + 0x10, &member id): the entry's value, made when missing
-const uintptr_t kArenaAllocate = 0x142FDE7E7;  // (arena, size, alignment)
-const uintptr_t kBuildBigEndian = 0x142959898;  // byte: the cache's buffers are big-endian
+GAME uintptr_t kCacheErase = 0x14338C289;  // (cache, member id): removes that member's build
+GAME uintptr_t kBuildStore = 0x14338D384;  // (cache, member id, creature): serializes the creature's build into the cache
+GAME uintptr_t kCacheSlot = 0x14337EA35;   // (cache + 0x10, &member id): the entry's value, made when missing
+GAME uintptr_t kArenaAllocate = 0x142FDE7E7;  // (arena, size, alignment)
+GAME uintptr_t kBuildBigEndian = 0x142959898;  // byte: the cache's buffers are big-endian
 struct CachedBuild {
     uint32_t size;
     uint32_t spare;
@@ -363,11 +363,11 @@ void install_bodies() {
 // from the party's member cache, to the character). A slot that wears a guest's body (see Body) is
 // queried as if it were the Inquisitor's with the guest's choices, which picks the Inquisitor's blueprint
 // for them, and is given the build kept under the guest character's own cache key.
-const uintptr_t kSpawnerMethods = 0x141E450E0;
+GAME uintptr_t kSpawnerMethods = 0x141E450E0;
 const int kSpawnerEventSlot = 5;
-const uintptr_t kSpawnerEvent = 0x143366F08;
+GAME uintptr_t kSpawnerEvent = 0x143366F08;
 const uint32_t kSpawnerQuery = 0x99E9ED88, kSpawnerSpawn = 0x0DC320DE, kSpawnerSpawned = 0xC2311CDE, kSpawnerUnspawn = 0x4AFB2385;
-const uintptr_t kPropertyOf = 0x144B1C0AA;      // (entity data): its FixedIndex property
+GAME uintptr_t kPropertyOf = 0x144B1C0AA;      // (entity data): its FixedIndex property
 const int kManagerCreatorHolder = 0x818;
 static EntityEventFn2 g_spawner_event = nullptr;
 static int g_spawner_logged = 0;

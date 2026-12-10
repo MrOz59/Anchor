@@ -19,6 +19,9 @@
 //   ANCHOR=join          the above rules, and a client started with -Client.ServerIp <address>
 //                          connects through memory sockets (so through UDP) to that address, with
 //                          the host's packet encoding and the host's frame size (see net.cpp)
+//   ANCHOR_SCAN=1        on the reference build, look the addresses up by signature anyway (as on any
+//                          other build, once the game's code runs) and log whether each is found where
+//                          it is: the check of src/signatures.inc in the game itself
 //   ANCHOR_TRACE=n       diagnostics: log the first n packets of each direction as hex; when this
 //                          side sends a disconnect, the last packets it received and the call stack;
 //                          packets the game cannot read to their end, and which part failed; and
@@ -44,6 +47,7 @@
 #include "party.h"
 #include "plot.h"
 #include "record_header.h"
+#include "resolve.h"
 #include "rules.h"
 #include "saves.h"
 #include "secure.h"
@@ -53,18 +57,20 @@
 
 namespace anchor {
 
+// The method tables the network hooks change hold the functions the mod expects: the last check
+// that the addresses are right before anything is changed.
 static bool right_game() {
-    HMODULE exe = GetModuleHandleW(nullptr);
-    if ((uintptr_t)exe != kImageBase) return false;
-    const IMAGE_DOS_HEADER* dos = (const IMAGE_DOS_HEADER*)exe;
-    const IMAGE_NT_HEADERS64* nt = (const IMAGE_NT_HEADERS64*)((const uint8_t*)exe + dos->e_lfanew);
-    if (nt->FileHeader.TimeDateStamp != kImageTimestamp || nt->OptionalHeader.SizeOfImage != kImageSize) return false;
     void** socket = (void**)kMemorySocketMethods;
     void** client = (void**)kClientNetMethods;
     return (uintptr_t)socket[kDestroySlot] == kMemorySocketDestroy && (uintptr_t)socket[kSendSlot] == kMemorySocketSend &&
            (uintptr_t)socket[kReceiveSlot] == kMemorySocketReceive && (uintptr_t)client[kSetupSlot] == kClientNetSetup &&
            (uintptr_t)client[kLostSlot] == kClientNetLost;
 }
+
+static bool g_start_host = false;
+static volatile LONG g_waiting = 0;  // 1: start once the game's code runs (its first DirectInput8Create)
+
+static void start(bool host);
 
 static void setup(HMODULE self) {
     char mode[64] = "";
@@ -86,8 +92,28 @@ static void setup(HMODULE self) {
         log_line("bad port in ANCHOR='%s': doing nothing", mode);
         return;
     }
+    bool reference = false;
+    if (!measure_game(&reference)) {
+        log_line("the game is not loaded where it always is: doing nothing");
+        return;
+    }
+    char scan[8] = "";
+    bool scan_anyway = GetEnvironmentVariableA("ANCHOR_SCAN", scan, sizeof scan) && scan[0] == '1';
+    if (!reference || scan_anyway) {
+        // Another build's code is only decrypted once it runs, so the addresses are looked up then.
+        log_line(reference ? "ANCHOR_SCAN: the addresses will be looked up by signature once the game's code runs"
+                           : "not the build the mod was mapped on (patch 11, build 922724): its addresses will be "
+                             "looked up by signature once the game's code runs");
+        g_start_host = host;
+        InterlockedExchange(&g_waiting, 1);
+        return;
+    }
+    start(host);
+}
+
+static void start(bool host) {
     if (!right_game()) {
-        log_line("this is not the game build the mod was made for (patch 11, build 922724): doing nothing");
+        log_line("the game's method tables are not what the mod expects: doing nothing");
         return;
     }
     if (!install_seal()) return;
@@ -150,6 +176,10 @@ extern "C" __declspec(dllexport) HRESULT WINAPI DirectInput8Create(HINSTANCE ins
                                                                    void* outer) {
     typedef HRESULT(WINAPI * Create)(HINSTANCE, DWORD, REFIID, void**, void*);
     static Create real = nullptr;
+    if (InterlockedExchange(&g_waiting, 0)) {
+        bool reference = false;
+        if (measure_game(&reference) && resolve_game_addresses(reference)) start(g_start_host);
+    }
     if (!real) {
         wchar_t path[MAX_PATH];
         UINT length = GetSystemDirectoryW(path, MAX_PATH);

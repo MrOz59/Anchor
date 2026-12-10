@@ -51,14 +51,14 @@ void respawn_companions(char* party);
 void respawn_host_character(char* party);
 void dump_build(char* party);
 void install_bodies();
-const uintptr_t kPartyManager = 0x14339BB64;    // the server's party manager
-const uintptr_t kSlotByIndex = 0x14339C432;     // (manager, fixed index): its slot or null
-const uintptr_t kPropertyValue = 0x142FF03A4;   // (property, type): pointer to the value
-const uintptr_t kInt32Type = 0x142CEE758;
+GAME uintptr_t kPartyManager = 0x14339BB64;    // the server's party manager
+GAME uintptr_t kSlotByIndex = 0x14339C432;     // (manager, fixed index): its slot or null
+GAME uintptr_t kPropertyValue = 0x142FF03A4;   // (property, type): pointer to the value
+GAME uintptr_t kInt32Type = 0x142CEE758;
 
 // As the handler does: an evaluation context from the entity's graph (+0x20), then the FixedIndex
 // property of its data (+0x28) in that context.
-const uintptr_t kPropertyContext = 0x14395BFD4;  // (graph, out 24-byte context)
+GAME uintptr_t kPropertyContext = 0x14395BFD4;  // (graph, out 24-byte context)
 void install_spawners();
 int body_of_member(int member);
 

@@ -13,8 +13,8 @@ namespace anchor {
 // Every message the UI system gets passes here. It starts the join from the menu (see join.cpp) and, for
 // diagnostics (ANCHOR_TRACE), logs the first messages of each kind, so that the host's and the
 // guest's sequences can be compared.
-const uintptr_t kUiSystemMethods = 0x141EA8138;  // method table at UI system + 0x20 (the game's own UI class)
-const uintptr_t kUiSystemHandler = 0x143558D23;  // entry 0: (UI system + 0x20, message); ends in the base's 0x143460B97
+GAME uintptr_t kUiSystemMethods = 0x141EA8138;  // method table at UI system + 0x20 (the game's own UI class)
+GAME uintptr_t kUiSystemHandler = 0x143558D23;  // entry 0: (UI system + 0x20, message); ends in the base's 0x143460B97
 static ClientPartyHandlerFn g_ui_handler = nullptr;
 struct SeenMessage {
     uint32_t category, type;
@@ -29,13 +29,13 @@ const int kUiMessagesLogged = 8;  // of each kind, so that the ones that tick do
 // graph's entry nodes, and the HUD graph's nodes are also what enable the game input. A guest never gets
 // those events (they come with the save-load flow), so the DLL keeps track of the entities and, once
 // the guest plays, sends them the events that start them.
-const uintptr_t kUiGraphMethods = 0x141F764B0;
+GAME uintptr_t kUiGraphMethods = 0x141F764B0;
 const int kUiGraphEventSlot = 5;
-const uintptr_t kUiGraphEvent = 0x143A16A63;  // (entity, event): event +8 = id, djb2-xor hash of an entry node's name
+GAME uintptr_t kUiGraphEvent = 0x143A16A63;  // (entity, event): event +8 = id, djb2-xor hash of an entry node's name
 const int kUiGraphInitSlot = 14;
-const uintptr_t kUiGraphInit = 0x14397997F;
+GAME uintptr_t kUiGraphInit = 0x14397997F;
 const int kUiGraphDeinitSlot = 18;
-const uintptr_t kUiGraphDeinit = 0x143979AAA;
+GAME uintptr_t kUiGraphDeinit = 0x143979AAA;
 typedef uintptr_t (*EntityFn)(void* entity);
 static EntityFn g_ui_graph_init = nullptr;
 static EntityFn g_ui_graph_deinit = nullptr;
@@ -258,7 +258,7 @@ void install_ui() {
 // Diagnostics (ANCHOR_TRACE): for six seconds after a file anchor-uitrace appears next to the DLL,
 // each distinct (property hash, caller) of the UI system's property methods (+0xA8 get, +0xD8 set).
 typedef uintptr_t (*UiPropertyFn)(void*, uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t);
-const uintptr_t kUiMainMethods = 0x141EA7E70;
+GAME uintptr_t kUiMainMethods = 0x141EA7E70;
 static UiPropertyFn g_ui_get = nullptr, g_ui_set = nullptr;
 static ULONGLONG g_ui_trace_until = 0, g_ui_trace_checked = 0;
 static uint64_t g_ui_traced[1024];

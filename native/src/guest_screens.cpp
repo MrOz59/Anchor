@@ -20,8 +20,8 @@ namespace anchor {
 // a ReadyToDisplay with one row, the guest's own character, shown as its world creature. Every change
 // made there (behaviors, abilities, equipment) goes to the server as usual, about that creature.
 typedef uintptr_t (*RequestScreenFn)(void* manager);
-const uintptr_t kRequestScreen = 0x143516AC0;
-const uintptr_t kRequestScreenEntries[] = {0x141E83D88, 0x141E83F38, 0x141E8FB78, 0x141E8FCE8, 0x141E90068, 0x141E90698, 0x141E90808};
+GAME uintptr_t kRequestScreen = 0x143516AC0;
+GAME uintptr_t kRequestScreenEntries[] = {0x141E83D88, 0x141E83F38, 0x141E8FB78, 0x141E8FCE8, 0x141E90068, 0x141E90698, 0x141E90808};
 static RequestScreenFn g_request_screen = nullptr;
 static char* g_screen_asked = nullptr;  // the manager whose screen waits for its answer
 static ULONGLONG g_screen_answer_at = 0;
@@ -76,8 +76,8 @@ char* my_world_creature(int* member) {
 // waits for the last render job (method 6 of table 0x141F6C140): the transform is put there in between.
 // The "held camera" the game's own request sets (view +0x10, +0x54) only feeds a second view.
 typedef void (*WaitRenderJobFn)(void* self);
-const uintptr_t kRenderJobMethods = 0x141F6C140, kWaitRenderJob = 0x1439D859E;
-const uintptr_t kCameraManager = 0x1429CB0C8;
+GAME uintptr_t kRenderJobMethods = 0x141F6C140, kWaitRenderJob = 0x1439D859E;
+GAME uintptr_t kCameraManager = 0x1429CB0C8;
 const int kViewTransform = 0xEF0, kViewPreviousTransform = 0xF30;
 const int kCreatureTransform = 0x7B0;  // client creature: rows right, up, forward, position
 const float kFrameDistance = 2.4f, kFrameHeight = 1.0f, kFrameSide = -1.1f;

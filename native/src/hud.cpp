@@ -24,14 +24,14 @@ namespace anchor {
 // that second ring on the portrait of the member another player controls, so that each player sees
 // whom the other one plays. The ally-target ring is one portrait at a time, so with more than one guest
 // it marks the first; while the player really is choosing an ally the game's own ring wins.
-const uintptr_t kPartyHudMethods = 0x141E5DF50;  // the client's party HUD controller
+GAME uintptr_t kPartyHudMethods = 0x141E5DF50;  // the client's party HUD controller
 const int kPartyHudUpdateSlot = 4;
-const uintptr_t kPartyHudUpdate = 0x14340C99A;   // (controller, seconds)
-const uintptr_t kPartyMembersSp = 0x14341F348;   // its vector of the members' weak references, in portrait order
-const uintptr_t kPartyMembersMp = 0x1432889BF;   // the same in multiplayer (controller +0xF0 set)
-const uintptr_t kUiSystem = 0x143A172E0;         // returns the UI system
+GAME uintptr_t kPartyHudUpdate = 0x14340C99A;   // (controller, seconds)
+GAME uintptr_t kPartyMembersSp = 0x14341F348;   // its vector of the members' weak references, in portrait order
+GAME uintptr_t kPartyMembersMp = 0x1432889BF;   // the same in multiplayer (controller +0xF0 set)
+GAME uintptr_t kUiSystem = 0x143A172E0;         // returns the UI system
 const uint32_t kSelectedAsTarget = 0x29986B24;   // UI property: portrait index of the ally-target ring, -1 none
-const uintptr_t kAllyTargetingType = 0x142D92BE0;  // UIAllyTargetingCompData: +0xDE set while choosing an ally
+GAME uintptr_t kAllyTargetingType = 0x142D92BE0;  // UIAllyTargetingCompData: +0xDE set while choosing an ally
 const int kChoosingAlly = 0xDE;
 const int kCharacterDriver = 0x220;              // client character: the ClientPlayer that drives it
 typedef void (*PartyHudUpdateFn)(void* self, float seconds);

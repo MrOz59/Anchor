@@ -27,17 +27,17 @@ namespace anchor {
 //   open waits (that player's screen shows the loading ring) until that screen closes. A screen is
 //   open from its request until its game's HUD shows again (the host's own; a guest's game tells the
 //   host every second, side kind kScreenState).
-const uintptr_t kPaperdollListenerEntries[] = {0x141E46170, 0x141E49F70, 0x141E908C0, 0x141E83CB8};
+GAME uintptr_t kPaperdollListenerEntries[] = {0x141E46170, 0x141E49F70, 0x141E908C0, 0x141E83CB8};
 const char* const kPaperdollListenerNames[] = {"server record manager", "server paperdoll manager", "client paperdoll (internal)",
                                                "client paperdoll"};
 const uint32_t kPaperdollSpawn = 0xA459F355, kPaperdollNext = 0x582EA893, kPaperdollSelect = 0xB80112FC, kPaperdollAck = 0x09F78184;
-const uintptr_t kPaperdollSpawnMethods = 0x141EA6E90;
+GAME uintptr_t kPaperdollSpawnMethods = 0x141EA6E90;
 // The answers' method +0x10 (0x144EA9757: 1 = from the server to clients) in each one's table.
-const uintptr_t kPaperdollAnswerTables[] = {0x141EA70F0, 0x141EA70A0, 0x141EA6FA0, 0x141EA6F50};
-const uintptr_t kToClients = 0x144EA9757;
-const uintptr_t kBroadcastAsks[] = {0x143B69C4C, 0x143B69C5A};  // return addresses in the server's send-to-all loop
-const uintptr_t kResolveGhost = 0x143C6CC2A;     // (ghost reference): the entity + 0x80, or null
-const uintptr_t kAskPaperdollMember = 0x1434D3E50;  // client: (paperdoll manager, member id) asks the server to show that member
+GAME uintptr_t kPaperdollAnswerTables[] = {0x141EA70F0, 0x141EA70A0, 0x141EA6FA0, 0x141EA6F50};
+GAME uintptr_t kToClients = 0x144EA9757;
+GAME uintptr_t kBroadcastAsks[] = {0x143B69C4C, 0x143B69C5A};  // return addresses in the server's send-to-all loop
+GAME uintptr_t kResolveGhost = 0x143C6CC2A;     // (ghost reference): the entity + 0x80, or null
+GAME uintptr_t kAskPaperdollMember = 0x1434D3E50;  // client: (paperdoll manager, member id) asks the server to show that member
 PaperdollListenerFn g_paperdoll_listeners[4];
 static bool g_guest_requests_logged = false;
 static void* g_paperdoll_owner = nullptr;  // server: the connection whose screen the managers answer
@@ -270,7 +270,7 @@ void install_paperdoll_screens() {
 // brain listens, entry 0x141ED7038; behaviors D0B40D1F, ability usage D53D75AD, reset 8A3AAC28; +0x40
 // ghost reference of the target creature).
 typedef uintptr_t (*BrainListenerFn)(void* self, void* message);
-const uintptr_t kBrainListenerEntry = 0x141ED7038, kBrainListener = 0x143651CF2;
+GAME uintptr_t kBrainListenerEntry = 0x141ED7038, kBrainListener = 0x143651CF2;
 static BrainListenerFn g_brain_listener = nullptr;
 
 static uintptr_t brain_listener_hook(void* self, void* message) {
@@ -296,8 +296,8 @@ void install_brain_trace() {
 // once the host's own screen closed (twice, reading +0x18 of null). The state is then written as if
 // that pointer led to an empty record.
 typedef void (*BlueprintStateWriteFn)(void* self, void* other, void* stream, uint32_t flags);
-const uintptr_t kBlueprintStateWriteEntries[2] = {0x141FB2E30, 0x141FB3E20};
-const uintptr_t kBlueprintStateWrite = 0x143B7B9BB;
+GAME uintptr_t kBlueprintStateWriteEntries[2] = {0x141FB2E30, 0x141FB3E20};
+GAME uintptr_t kBlueprintStateWrite = 0x143B7B9BB;
 static BlueprintStateWriteFn g_blueprint_state_write = nullptr;
 alignas(16) static uint8_t g_empty_blueprint_record[0x80] = {};
 static void* g_empty_blueprint_owner[4] = {nullptr, nullptr, nullptr, g_empty_blueprint_record};

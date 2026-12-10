@@ -8,28 +8,28 @@
 namespace anchor {
 
 // A connection reads each packet through its stream managers (messages, ghosts, moves...).
-const uintptr_t kStreamSetMethods = 0x142001C20;  // method table of a connection's set of stream managers
-const uintptr_t kStreamSetRead = 0x143C7DB3E;     // entry 1: read one packet
+GAME uintptr_t kStreamSetMethods = 0x142001C20;  // method table of a connection's set of stream managers
+GAME uintptr_t kStreamSetRead = 0x143C7DB3E;     // entry 1: read one packet
 const int kReadSlot = 1;
-const uintptr_t kReadBits = 0x14304151B;  // unsigned(stream, count)
-const uintptr_t kSkipBits = 0x143041E4A;  // bool(stream, count)
+GAME uintptr_t kReadBits = 0x14304151B;  // unsigned(stream, count)
+GAME uintptr_t kSkipBits = 0x143041E4A;  // bool(stream, count)
 
-const uintptr_t kGhostManagerMethods = 0x142000D50;  // the stream manager that carries ghosts
-const uintptr_t kGhostManagerRead = 0x143C6F3BF;     // entry 1
-const uintptr_t kGhostManagerWrite = 0x143C70F5A;    // entry 3: int(manager, stream, ...)
+GAME uintptr_t kGhostManagerMethods = 0x142000D50;  // the stream manager that carries ghosts
+GAME uintptr_t kGhostManagerRead = 0x143C6F3BF;     // entry 1
+GAME uintptr_t kGhostManagerWrite = 0x143C70F5A;    // entry 3: int(manager, stream, ...)
 const int kGhostWriteSlot = 3;
 // entry 2: void(manager, fate, record of a sent packet). Fate 1: delivered, so the ghosts it
 // introduced are established. 0: lost, so what it carried is sent again. 2: only forgotten.
-const uintptr_t kGhostManagerFate = 0x143C6D91A;
+GAME uintptr_t kGhostManagerFate = 0x143C6D91A;
 const int kGhostFateSlot = 2;
-const uintptr_t kReadBool = 0x14303FB77;             // bool(stream)
-const uintptr_t kReadFloat = 0x14304152B;            // float(stream)
-const uintptr_t kGhostRemove = 0x143C6F92A;          // bool(manager, stream): reads one "ghost is gone" entry
-const uintptr_t kGhostUpdate = 0x143C6F9FA;          // bool(manager, stream): reads one new or changed ghost
-const uintptr_t kGhostFactoryMethods = 0x141E665F0;  // the client's maker of ghosts (replicated objects)
-const uintptr_t kGhostFactoryCreate = 0x1439FC5E6;   // entry 0: void*(self, stream, ghost id)
-const uintptr_t kGhostClassBits = 0x142A6E1C0;       // int: bits of a ghost class number in a packet
-const uintptr_t kGhostClasses = 0x142A6E1C8;         // pointer to {begin, end} of {name, create} pairs
+GAME uintptr_t kReadBool = 0x14303FB77;             // bool(stream)
+GAME uintptr_t kReadFloat = 0x14304152B;            // float(stream)
+GAME uintptr_t kGhostRemove = 0x143C6F92A;          // bool(manager, stream): reads one "ghost is gone" entry
+GAME uintptr_t kGhostUpdate = 0x143C6F9FA;          // bool(manager, stream): reads one new or changed ghost
+GAME uintptr_t kGhostFactoryMethods = 0x141E665F0;  // the client's maker of ghosts (replicated objects)
+GAME uintptr_t kGhostFactoryCreate = 0x1439FC5E6;   // entry 0: void*(self, stream, ghost id)
+GAME uintptr_t kGhostClassBits = 0x142A6E1C0;       // int: bits of a ghost class number in a packet
+GAME uintptr_t kGhostClasses = 0x142A6E1C8;         // pointer to {begin, end} of {name, create} pairs
 static bool g_watch_ghost_reads = false;  // the ghost stream manager is the one read_ghosts() was written for
 
 struct ListNode {

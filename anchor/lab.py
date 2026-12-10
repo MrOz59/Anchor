@@ -90,6 +90,10 @@ def game_pid(prefix):
         try:
             if Path(f"/proc/{pid}/comm").read_text().strip().lower() == "dragonageinquis":
                 return pid
+            # Some builds rename their main thread (the EA app's shows "Job4[0+4]"): go by the command line.
+            program = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")[0].decode(errors="replace")
+            if program.replace("\\", "/").lower().endswith("/dragonageinquisition.exe"):
+                return pid
         except OSError:
             pass
     raise ValueError("O jogo não está aberto")
@@ -221,24 +225,36 @@ def session_key():
     return LAB_KEY.read_text().strip()
 
 
-# What a client sends first: a connection request for protocol version 70 (patch 11).
-CONNECT_REQUEST = bytes.fromhex("800000d00000046000000052")
+# What a client sends first: a connection request. The protocol version sits in the 12 bits at
+# hex digits 12 to 15: 70 for build 922724 (the reference build), 71 for the EA app's 923305.
+# A server of another version answers 80 00 00 30 00 00 00 00 10 instead of a challenge.
+PROTOCOL_VERSIONS = (70, 71)
+
+
+def connect_request(version):
+    return bytes.fromhex(f"800000d00000{version:03x}000000052")
 
 
 def probe(address, port=25200, timeout=2.0):
-    """Ask a campaign server for a connection over UDP, sealed with the rig's key as the DLL does.
+    """Ask a campaign server for a connection over UDP, sealed with the rig's key as the DLL does,
+    in each protocol version the rig knows.
 
-    Returns its answer opened (a 12-byte challenge), or None.
+    Returns its answer opened (a 12-byte challenge, or the refusal of the last version tried), or None.
     """
     master = seal.master_key(session_key())
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-        udp.settimeout(timeout)
-        udp.sendto(seal.seal(master, secrets.randbits(64) | 1, 1, CONNECT_REQUEST), (address, port))
-        try:
-            opened = seal.open_sealed(master, udp.recvfrom(4096)[0])
-        except (socket.timeout, ConnectionError):
-            return None
-        return opened[2] if opened else None
+    answer = None
+    for version in PROTOCOL_VERSIONS:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+            udp.settimeout(timeout)
+            udp.sendto(seal.seal(master, secrets.randbits(64) | 1, 1, connect_request(version)), (address, port))
+            try:
+                opened = seal.open_sealed(master, udp.recvfrom(4096)[0])
+            except (socket.timeout, ConnectionError):
+                continue
+            answer = opened[2] if opened else None
+            if answer and len(answer) == 12:
+                return answer
+    return answer
 
 
 def run(game_args, size=(1280, 720), visible=False, keep_saves=False, test_saves=None, env_extra=None, guest=False):

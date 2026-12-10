@@ -57,8 +57,8 @@ bool install_follow_host() {
 // level loader stops it and makes a new one). Two methods of the object that holds the server (+0x48)
 // do it. From then on the host answers guests that it plays no campaign, until the next level's party
 // is up (see party_update_hook), so that a guest that follows does not connect to the old server.
-const uintptr_t kStopServerEntries[2] = {0x141D5E430, 0x141D5E1D0};
-const uintptr_t kStopServers[2] = {0x142ED6F58, 0x142ED6FD9};
+GAME uintptr_t kStopServerEntries[2] = {0x141D5E430, 0x141D5E1D0};
+GAME uintptr_t kStopServers[2] = {0x142ED6F58, 0x142ED6FD9};
 typedef void (*StopServerFn)(void* self);
 static StopServerFn g_stop_servers[2] = {};
 

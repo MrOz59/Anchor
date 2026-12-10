@@ -11,8 +11,8 @@ namespace anchor {
 // 0x38, count at -4) and waits for each one's SubLevelFromClientSubLevelLoadedMessage (9584DD06).
 // Server listener entry 0x141FADF00 (0x143B5A072), client listener entry 0x141F65640 (0x1439A3EBC).
 typedef uintptr_t (*SubLevelListenerFn)(void* self, void* message);
-const uintptr_t kServerSubLevelEntry = 0x141FADF00, kServerSubLevel = 0x143B5A072;
-const uintptr_t kClientSubLevelEntry = 0x141F65640, kClientSubLevel = 0x1439A3EBC;
+GAME uintptr_t kServerSubLevelEntry = 0x141FADF00, kServerSubLevel = 0x143B5A072;
+GAME uintptr_t kClientSubLevelEntry = 0x141F65640, kClientSubLevel = 0x1439A3EBC;
 static SubLevelListenerFn g_server_sublevel = nullptr, g_client_sublevel = nullptr;
 
 static uintptr_t server_sublevel_hook(void* self, void* message) {
@@ -51,8 +51,8 @@ void install_sublevel_trace() {
 // tickFrequency (+0x20, as here), then the bytes isSinglePlayer, isLocalHost, isDedicated, isEncrypted,
 // isCoop, isMenu, keepResources. The DLL logs the whole info before and after.
 typedef uintptr_t (*MakeServerFn)(void* holder, void* info);
-const uintptr_t kMakeServerEntries[2] = {0x141D5E1C0, 0x141D5E420};
-const uintptr_t kMakeServers[2] = {0x142EDFC73, 0x142EDFC24};
+GAME uintptr_t kMakeServerEntries[2] = {0x141D5E1C0, 0x141D5E420};
+GAME uintptr_t kMakeServers[2] = {0x142EDFC73, 0x142EDFC24};
 static MakeServerFn g_make_servers[2] = {};
 
 static void log_block(const char* what, const void* at, int size) {
@@ -174,10 +174,13 @@ void report_traffic() {
     if (used) log_line("traffic in the last 30 s (> to clients, < to server):%s", line);
 }
 
+// What method 2 of a message table is when it only says which way the message goes (1 or 2).
+GAME uintptr_t kToClients = 0x144EA9757, kToServer = 0x144E808D0;
+
 static void watch_traffic() {
     int hooked = 0;
     for (const TrafficTable& t : kTrafficTables) {
-        uintptr_t expected = t.direction == 1 ? 0x144EA9757 : 0x144E808D0;
+        uintptr_t expected = t.direction == 1 ? kToClients : kToServer;
         if (((uintptr_t*)t.table)[2] != expected) continue;
         if (replace_method(t.table, 2, t.direction == 1 ? (void*)traffic_to_clients : (void*)traffic_to_server)) hooked++;
     }

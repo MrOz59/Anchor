@@ -46,7 +46,8 @@ nobody else on the network can talk to the games or read their traffic.
 
 ## Requirements
 
-- Dragon Age: Inquisition with patch 11, running through Proton (tested with Heroic)
+- Dragon Age: Inquisition with patch 11, running through Proton (tested with Heroic, on build 922724;
+  other builds are handled by signature, see [native/README.md](native/README.md))
 - mingw-w64, to build the DLL
 - Python 3.10 or newer (tested on 3.14). The test rig needs `python-xlib`, `Pillow`, `cryptography`
   and gamescope; `tools/re/` needs `numpy` and `capstone` (see `pyproject.toml`)
@@ -120,4 +121,6 @@ python tools/re/x.py flow 0x143b5cae3         # disassembles a function (needs t
 python tools/re/msgs.py build                 # the engine's message table: build/dump/messages.json
 python tools/re/msgs.py who MessageName       # who builds the message and where its type is compared
 python tools/re/names.py 38e42778             # names a hash (message, category, event); --log FILE names a whole log
+python tools/re/dump_image.py                 # another build's image (build/dump-<build>/image.bin), to check signatures on
+build/venv/bin/python tools/re/signatures.py  # signatures of the DLL's addresses: native/src/signatures.inc
 ```

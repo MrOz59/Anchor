@@ -17,7 +17,7 @@ Mirror g_dynamic_pins_mirror = {kAskDynamicPins, kDynamicPins, {}, {}, {}, 0, 0,
 
 // Diagnostics (ANCHOR_TRACE): the first 40 events that the map's sub-area entities get, with the
 // stack (see "The local map's sub-area name").
-const uintptr_t kMapProxyMethods = 0x141E5B4D0;
+GAME uintptr_t kMapProxyMethods = 0x141E5B4D0;
 static EntityEventFn g_map_proxy_event = nullptr;
 static int g_map_proxy_events = 0;
 
@@ -45,7 +45,7 @@ void install_map_name_trace() {
 // then the mini map's two bytes and the u32 sub-area name, both below) whenever they change, and the guest's DLL puts each into its own map with the game's allocator
 // (0x143003BE5) and tree insert (0x142FDC766), or updates the one it has.
 
-const uintptr_t kMapManagers = 0x14295E280;
+GAME uintptr_t kMapManagers = 0x14295E280;
 const int kPinStates = 0x300, kPinStatesAnchor = 0x308, kPinStatesSize = 0x320, kPinStatesAllocator = 0x328, kMapReady = 0x330;
 static ULONGLONG g_pins_built = 0;
 static bool g_pins_changed = false;  // guest: a new version of the pins went in (see announce_journal_and_map)
@@ -57,7 +57,7 @@ static char g_radar_shown[2] = {1, 1};  // guest: the host's mini map's +0x110 a
 // which the host's game sets with its level (the mini map's on/off; +0x110 the same for the map). The
 // host sends both bytes with the pins, and the guest's mini map gets them and a rebuild after each
 // version.
-const uintptr_t kRadarMethods = 0x141E93B30;
+GAME uintptr_t kRadarMethods = 0x141E93B30;
 const int kMapCallbacks = 0x370, kRadarShown = 0x110, kRadarDirty = 0x220;
 
 // The local map's sub-area name ("Gracevine" under "The Emerald Graves"): the string id at
@@ -70,7 +70,7 @@ const int kMapCallbacks = 0x370, kRadarShown = 0x110, kRadarDirty = 0x220;
 // name. The host sends its id with the pins, and the guest's DLL writes it: the party's sub-area, as the
 // game counts the party where its leader is. The UI's component data by type: 0x143A172E0(), then its
 // method at +0x1A8 (type, 1).
-const uintptr_t kUiComponents = 0x143A172E0, kUIMapCompDataType = 0x142D92CA0;
+GAME uintptr_t kUiComponents = 0x143A172E0, kUIMapCompDataType = 0x142D92CA0;
 const int kMapSubArea = 0x5DC;
 static uint32_t g_sub_area = 0;  // guest: the host's sub-area name
 static bool g_sub_area_known = false;
@@ -360,14 +360,14 @@ void apply_dynamic_pins() {
 // Once the HUD shows and the host's journal and pins came, the guest's DLL posts them again, once per
 // client journal and map manager, as the game does (0x143F25267 and 0x1434846DD), and the third after
 // each new version of the pins.
-const uintptr_t kPostJournalCreated = 0x143F25267;  // posts JournalSystemEntityCreatedMessage
-const uintptr_t kMapCreatedMessage = 0x144B2B474, kPinsUpdatedMessage = 0x144B2B4A3;  // make them
-const uintptr_t kLocalMessageRelease = 0x1438BBD35;
+GAME uintptr_t kPostJournalCreated = 0x143F25267;  // posts JournalSystemEntityCreatedMessage
+GAME uintptr_t kMapCreatedMessage = 0x144B2B474, kPinsUpdatedMessage = 0x144B2B4A3;  // make them
+GAME uintptr_t kLocalMessageRelease = 0x1438BBD35;
 // The client journal's message handler (method 0 of its table, this = the journal): on
 // JournalServerSetActiveQuestMessage (5B428A62; +0x40 quests to add, +0x48 to take out, u32 hashes
 // with the count at -4) it updates its active quests and then tells its callbacks (+0x370) in any
 // case: with both lists empty it only tells them.
-const uintptr_t kClientJournalHandler = 0x143F2595F;
+GAME uintptr_t kClientJournalHandler = 0x143F2595F;
 const uint32_t kJournalCategory = 0xD9F3ECA4, kSetActiveQuest = 0x5B428A62;
 static void* g_journal_announced = nullptr;
 static void* g_map_announced = nullptr;

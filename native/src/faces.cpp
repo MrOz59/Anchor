@@ -111,10 +111,10 @@ void install_face(char* holder) {
 // Inquisitor, -1 for most others) and looks up the face record with that id (index byte 0) in the
 // client's character-creation holder. A guest's character gets an id of its own and its record; the
 // component's message listener (+0x38) then applies it again when told the appearance changed.
-const uintptr_t kFindComponent = 0x143978F8B;      // (entity, type info): the entity's component of that type
-const uintptr_t kAppearanceType = 0x142D3EA60;     // ClientBWAppearanceOverrideComponent
-const uintptr_t kAppearanceMethods = 0x141E55B50;
-const uintptr_t kAppearanceListener = 0x1433D6E54; // (component + 0x38, message): only the type (+0xC) is read
+GAME uintptr_t kFindComponent = 0x143978F8B;      // (entity, type info): the entity's component of that type
+GAME uintptr_t kAppearanceType = 0x142D3EA60;     // ClientBWAppearanceOverrideComponent
+GAME uintptr_t kAppearanceMethods = 0x141E55B50;
+GAME uintptr_t kAppearanceListener = 0x1433D6E54; // (component + 0x38, message): only the type (+0xC) is read
 const int kAppearanceHeadId = 0x88;
 const uint32_t kAppearanceCategory = 0x244E60FB, kAppearanceChanged = 0xDDF062CD;  // AppearanceOnAppearanceChangedMessage
 

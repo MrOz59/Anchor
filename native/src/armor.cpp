@@ -16,10 +16,10 @@ namespace anchor {
 // blueprint ("..._inquisitor_<male|female>_<race>"), the holder carries the blueprint's gender and race
 // while the item picks its looks. The host's own character has the holder's values anyway.
 typedef uintptr_t (*CollectLooksFn)(void* item, void* creature, void* out);
-const uintptr_t kEquipItemLooksEntry = 0x141DFCCE0, kEquipItemLooks = 0x143255E35;
-const uintptr_t kUpgradeItemLooksEntry = 0x141DFCC40, kUpgradeItemLooks = 0x143255F98;
-const uintptr_t kClientCreatureMethods = 0x141E01F20;
-const uintptr_t kBlueprintMethods = 0x141FF8580;    // the creature's blueprint (client creature +0x200), name at +0x10
+GAME uintptr_t kEquipItemLooksEntry = 0x141DFCCE0, kEquipItemLooks = 0x143255E35;
+GAME uintptr_t kUpgradeItemLooksEntry = 0x141DFCC40, kUpgradeItemLooks = 0x143255F98;
+GAME uintptr_t kClientCreatureMethods = 0x141E01F20;
+GAME uintptr_t kBlueprintMethods = 0x141FF8580;    // the creature's blueprint (client creature +0x200), name at +0x10
 static CollectLooksFn g_collect_equip_looks = nullptr, g_collect_upgrade_looks = nullptr;
 static void* g_looks_logged[8];
 static int g_looks_logged_count = 0;

@@ -19,7 +19,7 @@ namespace anchor {
 // campaign's server sets it (0x143B608AF), so that server and local client exchange plain values.
 // A process without a server leaves it clear and uses the compact encoding of the official
 // multiplayer. Both ends of a connection must agree, so a guest takes the host's setting.
-const uintptr_t kPlainEncoding = 0x1429067C0;
+GAME uintptr_t kPlainEncoding = 0x1429067C0;
 
 // A client tells the server how many bytes per second it wants to receive, and how often; the
 // server then sends frames of rate / frequency bytes. The client's network object copies these
@@ -32,7 +32,7 @@ const int kOutgoingBytes = 0x58;     // in the client's network object: uint32, 
 const int kIncomingBytes = 0x5C;     // uint32, bytes per second
 const int kOutgoingFrequency = 0x60;  // float, Hz
 const int kIncomingFrequency = 0x64;  // float, Hz
-const uintptr_t kNetworkSettings = 0x1429333A0;  // pointer to the NetworkSettings in use
+GAME uintptr_t kNetworkSettings = 0x1429333A0;  // pointer to the NetworkSettings in use
 const int kMaxClientFrameSize = 0x34;            // uint32, bytes
 const int kMaxServerFrameSize = 0x38;            // uint32, bytes
 const int kMaxPacket = 0x642;    // payload room in a queued memory packet

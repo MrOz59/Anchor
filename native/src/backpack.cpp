@@ -106,11 +106,11 @@ void ask_backpack(SOCKET udp, const sockaddr_in& host) {
 // 0x14303EC30 (writer, bytes, size, 0). Both keep the bits in big-endian 32-bit words, most significant
 // bit first; the writer keeps the word it is filling at +0x28 (address +0x30, bit count +0x1C, overflow
 // flag +0x38).
-const uintptr_t kServerPlayerExtension = 0x142655070, kClientPlayerExtension = 0x1426577D0;  // u32 offsets
-const uintptr_t kServerInventoryMethods = 0x141E3B3B0, kClientInventoryMethods = 0x141E3B360;
-const uintptr_t kInventoryWriteOperation = 0x14333922F;  // (inventory, {type, id}, writer)
-const uintptr_t kStreamMake = 0x14303A16D, kStreamFree = 0x14303A9AA, kStreamArena = 0x1426C7E70;
-const uintptr_t kStreamReadFrom = 0x14303EBA0, kStreamWriteTo = 0x14303EC30;
+GAME uintptr_t kServerPlayerExtension = 0x142655070, kClientPlayerExtension = 0x1426577D0;  // u32 offsets
+GAME uintptr_t kServerInventoryMethods = 0x141E3B3B0, kClientInventoryMethods = 0x141E3B360;
+GAME uintptr_t kInventoryWriteOperation = 0x14333922F;  // (inventory, {type, id}, writer)
+GAME uintptr_t kStreamMake = 0x14303A16D, kStreamFree = 0x14303A9AA, kStreamArena = 0x1426C7E70;
+GAME uintptr_t kStreamReadFrom = 0x14303EBA0, kStreamWriteTo = 0x14303EC30;
 const int kStreamSize = 0x400;     // more than the object needs
 const int kStreamWriter = 0x80;
 const uint32_t kItemRecordMax = 16384;
@@ -268,7 +268,7 @@ static int g_backpack_applies = 0;
 // value that makes it hold), so that crashed the guest once its backpack had items. With kind 0 the
 // evaluator takes the flag as unset, as it does for any condition without a flag: the guest's DLL
 // gives its own settings' DisableEquip that kind.
-const uintptr_t kSettingsRegistry = 0x142916C80, kFindSettings = 0x1430524BD, kInventoryConfigurationType = 0x142D67060;
+GAME uintptr_t kSettingsRegistry = 0x142916C80, kFindSettings = 0x1430524BD, kInventoryConfigurationType = 0x142D67060;
 const int kDisableEquipCondition = 0x58;
 static bool g_equip_condition_cleared = false;
 
@@ -350,7 +350,7 @@ void apply_backpack() {
 // server's item manager (listener at manager +0x120, table 0x141DFD4B0, 0x14325CA0F), which finds the
 // items in the sending player's inventory (0x14333D9D0). For a guest that is its own, empty one: while
 // the manager handles a guest's message, the guest's player keeps the party's backpack instead.
-const uintptr_t kItemListenerMethods = 0x141DFD4B0, kItemListener = 0x14325CA0F;
+GAME uintptr_t kItemListenerMethods = 0x141DFD4B0, kItemListener = 0x14325CA0F;
 static PaperdollListenerFn g_item_listener = nullptr;
 static int g_item_requests_logged = 0;
 
@@ -372,7 +372,7 @@ static uintptr_t item_listener_hook(void* self, void* message) {
 
 // Diagnostics (ANCHOR_TRACE, host): who writes which inventory into a stream.
 typedef uintptr_t (*InventoryWriteFn)(void* inventory, void* stream);
-const uintptr_t kServerInventoryWrite = 0x14334748B;
+GAME uintptr_t kServerInventoryWrite = 0x14334748B;
 static InventoryWriteFn g_server_inventory_write = nullptr;
 struct InventoryWriter {
     void* inventory;

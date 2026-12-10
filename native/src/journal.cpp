@@ -35,14 +35,14 @@ Mirror g_journal_mirror = {kAskJournal, kJournal, {}, {}, {}, 0, 0, 0};
 // list, and keeps its client journal's closed tree the same as the host's, with the game's tree insert
 // and erase.
 
-const uintptr_t kJournalEntries = 0x142A7CBC0;
-const uintptr_t kJournalObjects = 0x142A7CB80;
+GAME uintptr_t kJournalEntries = 0x142A7CBC0;
+GAME uintptr_t kJournalObjects = 0x142A7CB80;
 const int kJournalEntrySize = 0x18, kJournalEntryHash = 8, kJournalEntryState = 0x14;
 const int kJournalObjectSize = 0x18, kJournalObjectId = 8;
 const int kClientJournalHidden = 0x3A0;   // tree anchor; root +0x10, size +0x18
 const int kClientJournalClosed = 0x3D0;   // tree anchor; root +0x10, size +0x18, allocator +0x20
-const uintptr_t kJournalShown = 0x143F20096;
-const uintptr_t kJournalShownEntries[] = {0x142070268, 0x1420702B8, 0x142070308, 0x141E222D8, 0x141ECDA38, 0x141ECDAA8};
+GAME uintptr_t kJournalShown = 0x143F20096;
+GAME uintptr_t kJournalShownEntries[] = {0x142070268, 0x1420702B8, 0x142070308, 0x141E222D8, 0x141ECDA38, 0x141ECDAA8};
 typedef bool (*JournalShownFn)(void* entry, int realm);
 static ULONGLONG g_journal_built = 0;
 static uint64_t* g_journal_hidden = nullptr;  // guest: sorted keys (journal_entry_key) of the entries the host's conditions hide
@@ -280,7 +280,7 @@ struct JournalTraced {
     int slot;
     uintptr_t original;
 };
-static JournalTraced g_journal_traced[] = {
+GAME JournalTraced g_journal_traced[] = {
     {0x142070240, 2, 0}, {0x142070240, 3, 0}, {0x142070240, 4, 0}, {0x142070240, 5, 0}, {0x142070240, 6, 0},
     {0x142070240, 8, 0}, {0x1420702E0, 2, 0}, {0x1420702E0, 3, 0}, {0x1420702E0, 4, 0}, {0x1420702E0, 5, 0},
     {0x1420702E0, 6, 0}, {0x1420702E0, 8, 0}, {0x1420702E0, 9, 0}, {0x1420702E0, 10, 0}, {0x1420702E0, 11, 0},
@@ -300,7 +300,7 @@ static void note_journal_call(int index, void* entry, uintptr_t realm, uintptr_t
         if (g_journal_trace_seen[i] == key) return;
     if (g_journal_trace_seen_count < 4096) g_journal_trace_seen[g_journal_trace_seen_count++] = key;
     const JournalTraced& traced = g_journal_traced[index];
-    log_line("journal call: %s slot %d entry %016llx realm %d -> %d (from %p)", traced.table == 0x1420702E0 ? "JournalEntry" : "JournalEntryBase",
+    log_line("journal call: %s slot %d entry %016llx realm %d -> %d (from %p)", traced.table == g_journal_traced[6].table ? "JournalEntry" : "JournalEntryBase",
              traced.slot, (unsigned long long)entry_key, (int)realm, (int)(result & 0xFF), back);
 }
 

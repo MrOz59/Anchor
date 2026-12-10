@@ -14,7 +14,7 @@ struct WatchedEntity {
     uintptr_t table;
     uintptr_t original;
 };
-static WatchedEntity g_conversation_hooks[] = {
+GAME WatchedEntity g_conversation_hooks[] = {
     {"server conversation", 0x141DE28B0, 0x1431BE268},
     {"client conversation", 0x141DE0BA0, 0x1431AD64A},
     {"conversation controller", 0x141DE1510, 0x1431AD6AD},
@@ -29,10 +29,10 @@ static int g_conversation_logged = 0;
 // player's lines. So in co-op it belongs to the player who has the campaign, the host: a guest's game
 // drops the conversation's messages and goes on playing, and the server takes choices and skips only
 // from the host.
-const uintptr_t kClientConversationEntry = 0x141DE6680;  // listener of the conversation's messages on a client
-const uintptr_t kClientConversationHandler = 0x1431CB72B;  // (listener, message)
-const uintptr_t kServerConversationEntry = 0x141DE6670;  // listener of the clients' messages on the server
-const uintptr_t kServerConversationHandler = 0x1431CB936;
+GAME uintptr_t kClientConversationEntry = 0x141DE6680;  // listener of the conversation's messages on a client
+GAME uintptr_t kClientConversationHandler = 0x1431CB72B;  // (listener, message)
+GAME uintptr_t kServerConversationEntry = 0x141DE6670;  // listener of the clients' messages on the server
+GAME uintptr_t kServerConversationHandler = 0x1431CB936;
 const uint32_t kConversationCategory = 0x116D27A8;
 typedef uintptr_t (*MessageHandlerFn)(void* self, void* message);
 static MessageHandlerFn g_client_conversation = nullptr;
@@ -91,8 +91,8 @@ void install_conversations() {
 // manager's listener, to scale time down to 0 for the whole game. In single player that pauses the
 // world; with guests it would stop everyone, so while a guest plays the server leaves the time alone:
 // the world goes on for every player, and only the screen of whoever opened the menu stops.
-const uintptr_t kTimeListenerEntry = 0x141FADDC0;  // the server time manager's message listener: entry of its table
-const uintptr_t kTimeListener = 0x143B5977E;       // (time manager + 0xC0, message)
+GAME uintptr_t kTimeListenerEntry = 0x141FADDC0;  // the server time manager's message listener: entry of its table
+GAME uintptr_t kTimeListener = 0x143B5977E;       // (time manager + 0xC0, message)
 const uint32_t kTimeScaleRequest = 0xC993FB6D;     // from a client: +0x40 id, +0x44 layer, +0x48 scale
 static PartyHandlerFn g_time_listener = nullptr;
 static int g_time_requests_logged = 0;
@@ -127,13 +127,13 @@ void install_no_pause() {
 // (ServerTeleportEntity) then puts that member next to the leader. For companions the AI drives that is
 // how they catch up; in single player the human always is the leader. A guest is no follower: while a
 // teleport entity acts on a distance check's event, a character that a guest drives is not moved.
-const uintptr_t kDistanceEventMethods = 0x141DAEF20;   // DistanceEventEntity
-const uintptr_t kDistanceEvent = 0x1430CDD03;          // entry 5: (entity, event)
-const uintptr_t kTeleportEntityMethods = 0x141FB7000;  // ServerTeleportEntity
-const uintptr_t kTeleportEntityEvent = 0x143B89BCE;    // entry 5: (entity, event)
-const uintptr_t kServerCreatureMethods = 0x141E27CF0;
+GAME uintptr_t kDistanceEventMethods = 0x141DAEF20;   // DistanceEventEntity
+GAME uintptr_t kDistanceEvent = 0x1430CDD03;          // entry 5: (entity, event)
+GAME uintptr_t kTeleportEntityMethods = 0x141FB7000;  // ServerTeleportEntity
+GAME uintptr_t kTeleportEntityEvent = 0x143B89BCE;    // entry 5: (entity, event)
+GAME uintptr_t kServerCreatureMethods = 0x141E27CF0;
 const int kCreatureTeleportSlot = 100;
-const uintptr_t kCreatureTeleport = 0x143315783;  // (creature, transform, flag)
+GAME uintptr_t kCreatureTeleport = 0x143315783;  // (creature, transform, flag)
 typedef void* (*CreatureTeleportFn)(void* creature, void* transform, bool flag);
 static CreatureTeleportFn g_creature_teleport = nullptr;
 static EntityEventFn2 g_distance_event = nullptr;
@@ -238,7 +238,7 @@ void install_no_leash() {
 // "Start" (0x143367E7C) reset the record manager right after it had made the preview character, and
 // the host's screen then waited forever for a character that never came. As Kyber filters event syncs
 // from clients, the host leaves its guests' answers out: each event fires once, on the host's answer.
-const uintptr_t kEventSyncListenerMethods = 0x141FB3AD0, kEventSyncListener = 0x143B7F639;
+GAME uintptr_t kEventSyncListenerMethods = 0x141FB3AD0, kEventSyncListener = 0x143B7F639;
 const uint32_t kEventSyncCategory = 0xF65C75AE, kEventSyncReached = 0x458F8B20;
 static PaperdollListenerFn g_event_sync_listener = nullptr;
 static int g_event_syncs_dropped = 0;

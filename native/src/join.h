@@ -14,7 +14,7 @@ namespace anchor {
 // every key is ignored (the input reader drops all bindings while channel 10 is above zero). After
 // the guest's UI starts playing, the DLL asks the fade manager to fade both back in, for a minute at
 // most, so that the level's own fades later on are left alone.
-const uintptr_t kFadeManager = 0x1429CB358;  // pointer to the client's fade manager
+GAME uintptr_t kFadeManager = 0x1429CB358;  // pointer to the client's fade manager
 extern ULONGLONG g_ui_start_at;
 extern ULONGLONG g_portraits_refresh_at;
 extern int g_portraits_refreshes;

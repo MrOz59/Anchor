@@ -27,11 +27,11 @@ namespace anchor {
 // member's row the guest's class name, and the shown creature's data the guest's class (for the icon).
 
 typedef uintptr_t (*ListenerFn)(void* self, void* message);
-const uintptr_t kNameListenerEntry = 0x141EB5718, kNameListener = 0x1435BF58C;
-const uintptr_t kRecordHeader = 0x1435DF248;      // (name component, creature, mode)
-const uintptr_t kClientPartyMember = 0x14341EFB4; // (client party, member id): the member's creature
-const uintptr_t kLocalPlayerSource = 0x1439B99D8, kLocalPlayerCharacter = 0x1439B6E1C;  // as the listener finds it
-const uintptr_t kClientGame = 0x1429C2A50;
+GAME uintptr_t kNameListenerEntry = 0x141EB5718, kNameListener = 0x1435BF58C;
+GAME uintptr_t kRecordHeader = 0x1435DF248;      // (name component, creature, mode)
+GAME uintptr_t kClientPartyMember = 0x14341EFB4; // (client party, member id): the member's creature
+GAME uintptr_t kLocalPlayerSource = 0x1439B99D8, kLocalPlayerCharacter = 0x1439B6E1C;  // as the listener finds it
+GAME uintptr_t kClientGame = 0x1429C2A50;
 const uint32_t kPaperdollCharacterChanged = 0xDD09A8E8, kLocalCharacterChanged = 0x4D0DAA5D;
 static ListenerFn g_name_listener = nullptr;
 static char g_header_name[64];
@@ -65,11 +65,13 @@ static bool guest_character_of(char* world, CustomCharacter* out) {
     return false;
 }
 
+GAME uintptr_t kCreatureClassIds = 0x142D164D8;  // the first and last creature class ids (u16 each)
+
 // A creature entity, by its type's class id (the range the game itself checks, 0x142D164D8..DA).
 bool is_creature(char* entity) {
     if (!entity) return false;
     char* type = ((char* (*)(void*))(*(void***)entity)[0])(entity);
-    uint16_t id = type ? field<uint16_t>(type, 0x28) : 0, low = *(uint16_t*)0x142D164D8, high = *(uint16_t*)0x142D164DA;
+    uint16_t id = type ? field<uint16_t>(type, 0x28) : 0, low = *(uint16_t*)kCreatureClassIds, high = *(uint16_t*)(kCreatureClassIds + 2);
     return type && (uint16_t)(id - low) <= (uint16_t)(high - low);
 }
 
@@ -164,8 +166,8 @@ static uintptr_t name_listener_hook(void* self, void* message) {
 // the hook returns a stand-in holder that carries the guest's name; the routine reads nothing else
 // from it.
 
-const uintptr_t kClientPartyObjectMethods = 0x141E63B60, kClientHolderOf = 0x14341E838;
-const uintptr_t kCharacterNameBack = 0x1435B2E00;  // in 0x1435B2D81, right after it asks for the holder
+GAME uintptr_t kClientPartyObjectMethods = 0x141E63B60, kClientHolderOf = 0x14341E838;
+GAME uintptr_t kCharacterNameBack = 0x1435B2E00;  // in 0x1435B2D81, right after it asks for the holder
 typedef char* (*HolderOfFn)(void* party);
 static HolderOfFn g_holder_of = nullptr;
 static char g_named_holder[0x30];

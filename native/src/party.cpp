@@ -28,16 +28,16 @@ namespace anchor {
 //   4. once that notice is sent, tells the guest's client to fade the game in.
 // It all runs in the party manager's update, on the server's thread, where the game itself does it.
 
-const uintptr_t kPartyUpdateMethods = 0x141E4DEB0;  // method table at party manager +0x180
-const uintptr_t kPartyUpdate = 0x1433A5314;         // entry 2: void(party manager + 0x180)
+GAME uintptr_t kPartyUpdateMethods = 0x141E4DEB0;  // method table at party manager +0x180
+GAME uintptr_t kPartyUpdate = 0x1433A5314;         // entry 2: void(party manager + 0x180)
 const int kPartyUpdateSlot = 2;
 const int kPartyUpdateOffset = 0x180;
-const uintptr_t kConnectionOf = 0x143B64C6E;   // connection*(connections, player)
-const uintptr_t kSendMessage = 0x143B72DFF;    // void(connection, message)
-const uintptr_t kSelectedMessage = 0x144B05556;  // makes a PartyManagerPartyMemberSelectedMessage; +0x40 member id
-const uintptr_t kFadeMessage = 0x144BE09D1;      // makes a NetworkScreenFadeMessage; +0x40 seconds, +0x44 1 = to black,
+GAME uintptr_t kConnectionOf = 0x143B64C6E;   // connection*(connections, player)
+GAME uintptr_t kSendMessage = 0x143B72DFF;    // void(connection, message)
+GAME uintptr_t kSelectedMessage = 0x144B05556;  // makes a PartyManagerPartyMemberSelectedMessage; +0x40 member id
+GAME uintptr_t kFadeMessage = 0x144BE09D1;      // makes a NetworkScreenFadeMessage; +0x40 seconds, +0x44 1 = to black,
                                                  // +0x45 1 = also the input block (the client fades the screen and the UI)
-const uintptr_t kMessageRelease = 0x143C67DC9;   // void(message)
+GAME uintptr_t kMessageRelease = 0x143C67DC9;   // void(message)
 const int kLeader = 0x5C0;          // the leader's slot
 const int kSwitchQueue = 0x640;     // vector of {player, slot index}
 const int kSpawnNoticeQueue = 0x660;  // vector of {player, slot}: "member spawned" notices to send
@@ -51,10 +51,10 @@ const int kPlayerEntered = 0x155E;  // set once the player's client was told it 
 const int kPlayerList = 0x260;      // in the player list object: vector of players
 const int kSpareAis = 0x5C8;          // in the party manager: vector of AI players without a character
 const int kNotified = 0x608;          // in the party manager: vector of human players told about the party
-const uintptr_t kSetCharacter = 0x143BAA52F;    // void(player, character or null)
-const uintptr_t kEnterCharacter = 0x143B9C403;  // void(player, character): the player takes control of it
-const uintptr_t kPartyHandlerMethods = 0x141E4DEA0;  // method table at party manager +0x178
-const uintptr_t kPartyHandler = 0x1433A15ED;         // entry 0: (party manager + 0x178, message)
+GAME uintptr_t kSetCharacter = 0x143BAA52F;    // void(player, character or null)
+GAME uintptr_t kEnterCharacter = 0x143B9C403;  // void(player, character): the player takes control of it
+GAME uintptr_t kPartyHandlerMethods = 0x141E4DEA0;  // method table at party manager +0x178
+GAME uintptr_t kPartyHandler = 0x1433A15ED;         // entry 0: (party manager + 0x178, message)
 const int kPartyHandlerOffset = 0x178;
 const uint32_t kServerPlayerCategory = 0xF3C93DD3;
 const uint32_t kPartyCategory = 0x99B68D58;
@@ -62,24 +62,24 @@ const uint32_t kRequestSwitch = 0x3E1DD5EE;  // PartyManagerRequestPartyMemberSw
 const int kMessageConnection = 0x28;          // in a message from a client: the server connection it came by
 const int kConnectionPlayer = 0xB78;          // in a server connection: its player
 const uint32_t kServerPlayerDestroy = 0xE0BFD57A;  // ServerPlayerDestroyMessage, player at +0x28
-const uintptr_t kPlayerLeaving = 0x143BA4C46;   // (player): marks it as leaving
-const uintptr_t kCloseConnection = 0x143B66204; // (manager, connection, reason, text): takes it off the list, destroys it
+GAME uintptr_t kPlayerLeaving = 0x143BA4C46;   // (player): marks it as leaving
+GAME uintptr_t kCloseConnection = 0x143B66204; // (manager, connection, reason, text): takes it off the list, destroys it
 const int kConnectionManager = 0xB70;            // server connection: the manager that lists it
 const ULONGLONG kGuestSilence = 20000;             // ms without a packet after which a guest is taken as gone
 // What the party manager sends when the party has spawned (0x1433995D2), which a guest that joins
 // later never received: without it the guest's game shows no HUD.
-const uintptr_t kQueueSpawnNotices = 0x1433A92F5;  // void(party, player): "member spawned" of every member to that player
+GAME uintptr_t kQueueSpawnNotices = 0x1433A92F5;  // void(party, player): "member spawned" of every member to that player
 // A player that joins a campaign has no team (0), and giving it a character first sets the
 // character to the player's team, so the member would leave the party's team (1): the guest gets the
 // character's team before.
-const uintptr_t kSetTeam = 0x143BAAB1A;  // void(player, team): sets the team, its character's, and replicates it
+GAME uintptr_t kSetTeam = 0x143BAAB1A;  // void(player, team): sets the team, its character's, and replicates it
 const int kPlayerTeam = 0x13AC;
 const int kCharacterTeam = 0x12C;
-const uintptr_t kSendMakeup = 0x1433A98E3;         // void(party): the party's makeup to every notified player
-const uintptr_t kAllSpawnedMessage = 0x144B0517D;  // makes PartyManagerAllPartyMembersSpawnedMessage; +0x40, +0x44 counts
-const uintptr_t kSwitchingMessage = 0x144B05595;   // makes PartyManagerPartyMemberSwitchingChangedMessage; +0x40 allowed
+GAME uintptr_t kSendMakeup = 0x1433A98E3;         // void(party): the party's makeup to every notified player
+GAME uintptr_t kAllSpawnedMessage = 0x144B0517D;  // makes PartyManagerAllPartyMembersSpawnedMessage; +0x40, +0x44 counts
+GAME uintptr_t kSwitchingMessage = 0x144B05595;   // makes PartyManagerPartyMemberSwitchingChangedMessage; +0x40 allowed
 const int kMemberInfos = 0x1E0;                    // in the party manager: vector of member slot pointers
-const uintptr_t kRunSwitches = 0x1433ACBB4;        // void(party): carries out the switch queue, then empties it
+GAME uintptr_t kRunSwitches = 0x1433ACBB4;        // void(party): carries out the switch queue, then empties it
 
 // Removes the 16-byte entries whose first half is `first`.
 static void drop_pairs(Vector* vector, uint64_t first) {
@@ -539,8 +539,8 @@ static void party_after(char* party) {
 // human (a guest, or the host after switching characters) to an AI player, the next client to
 // connect makes the host crash there (null + 0x24A0). For a driver without a client, the guard sets
 // for that one call the component's own "driven by the AI" flag, with which it writes 0 there.
-const uintptr_t kDrivenByMethods = 0x141DED0B8;
-const uintptr_t kDrivenByWrite = 0x1431E036B;  // entry 5: void(component, stream, connection written to)
+GAME uintptr_t kDrivenByMethods = 0x141DED0B8;
+GAME uintptr_t kDrivenByWrite = 0x1431E036B;  // entry 5: void(component, stream, connection written to)
 const int kDrivenBySlot = 5;
 typedef void (*DrivenByWriteFn)(void* component, void* stream, void* connection);
 static DrivenByWriteFn g_driven_by_write = nullptr;

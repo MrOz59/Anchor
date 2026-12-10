@@ -35,11 +35,11 @@ struct MenuListener {
     uintptr_t methods, original;
     int request_id;  // where the listener keeps the id of its "can I save?" request
 };
-const MenuListener kMenuListeners[2] = {
+GAME MenuListener kMenuListeners[2] = {
     {0x141E89308, 0x1434EE801, 0x220},  // UIMenuOptionsComp + 0xD0: the PC pause menu
     {0x141EB0290, 0x143597A38, 0xC},    // the radial hero menu's screen + 0x2D0
 };
-const uintptr_t kSaveListenerMethods[2] = {0x141E790E0, 0x141FCE3E0}, kSaveListeners[2] = {0x14349E5A2, 0x143C0559B};
+GAME uintptr_t kSaveListenerMethods[2] = {0x141E790E0, 0x141FCE3E0}, kSaveListeners[2] = {0x14349E5A2, 0x143C0559B};
 const uint32_t kSaveGameCategory = 0x39AD472A, kLoadGameCategory = 0x832EE7AD;
 const uint32_t kCanSaveRequest = 0x3EE85564, kCanSaveReply = 0x394396AA;
 const uint8_t kGuestSaveReason = 2;  // "save or load in progress": both Save and Load lock on it
@@ -55,7 +55,7 @@ const MenuAsset kMenuAssets[2] = {
     {0x78, 0x20, 8, 0x10},  // UISystemMenuScreenAsset (UISystemMenuListData)
     {0x88, 0x28, 8, 0x18},  // UIHeroMenuScreenAsset (UIHeroMenuListData)
 };
-const uintptr_t kFindSystemMenu = 0x1434D918F;
+GAME uintptr_t kFindSystemMenu = 0x1434D918F;
 const uint32_t kLockSaveLoadInProgress = 1, kCannotSaveText = 0x43B06;
 typedef void* (*FindSystemMenuFn)(const char* flow);
 typedef void* (*ScreenAssetFn)(void* screen);

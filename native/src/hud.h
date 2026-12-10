@@ -7,7 +7,7 @@
 
 namespace anchor {
 
-const uintptr_t kPartyHudOwner = 0x14341EA06;    // the party object the member lists hang off
+GAME uintptr_t kPartyHudOwner = 0x14341EA06;    // the party object the member lists hang off
 void* local_client_player();
 void install_party_hud();
 

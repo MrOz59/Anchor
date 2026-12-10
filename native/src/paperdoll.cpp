@@ -28,11 +28,11 @@ namespace anchor {
 // the guest's choices, as the party spawner is (see spawner_event_hook): the values the getters point
 // at are swapped and put back.
 
-const uintptr_t kBlueprintQueryMethods = 0x141E0C170, kBlueprintQueryEvent = 0x1432C4235;
+GAME uintptr_t kBlueprintQueryMethods = 0x141E0C170, kBlueprintQueryEvent = 0x1432C4235;
 const uint32_t kBlueprintQueryAsk = 0xD27BC17E;
-const uintptr_t kQueryInputs[4] = {0x144B1C2A5, 0x144B1BF26, 0x144B1C0FA, 0x144B1C343};  // member, class, gender, race
-const uintptr_t kRecordManagerGlobals[4] = {0x142958DB0, 0x142958DA0, 0x142958D98, 0x142958DA8};
-const uintptr_t kPaperdollSpawnerMethods = 0x141E46370, kEntityInit = 0x14397997F, kEntityDeinit = 0x143979AAA;
+GAME uintptr_t kQueryInputs[4] = {0x144B1C2A5, 0x144B1BF26, 0x144B1C0FA, 0x144B1C343};  // member, class, gender, race
+GAME uintptr_t kRecordManagerGlobals[4] = {0x142958DB0, 0x142958DA0, 0x142958D98, 0x142958DA8};
+GAME uintptr_t kPaperdollSpawnerMethods = 0x141E46370, kEntityInit = 0x14397997F, kEntityDeinit = 0x143979AAA;
 const int kEntityInitSlot = 14, kEntityDeinitSlot = 18;
 typedef uintptr_t (*EntityLifeFn)(void* entity, void* a, void* b, void* c);
 static EntityEventFn2 g_blueprint_query_event = nullptr;
@@ -116,7 +116,7 @@ void install_paperdoll_bodies() {
 // 0x141E46370, entry 5 = 0x143367F0D): OnSpawned (C2311CDE) with the preview character, OnUnspawned
 // (4AFB2385). For each, the busy record manager's pool after the event.
 typedef uintptr_t (*PaperdollEventFn)(void* entity, void* event);
-const uintptr_t kPaperdollEventMethods = 0x141E46370, kPaperdollEvent = 0x143367F0D;
+GAME uintptr_t kPaperdollEventMethods = 0x141E46370, kPaperdollEvent = 0x143367F0D;
 static PaperdollEventFn g_paperdoll_event = nullptr;
 
 static void log_paperdoll_pools(const char* when) {
@@ -172,7 +172,7 @@ static uintptr_t paperdoll_event_hook(void* entity, void* event) {
 // 0x143367E7C) starts a record manager on "Start" (0x14336CE03: entity at +0x148, shown = none, entries
 // rebuilt from the party, the party leader shown, which sends PaperdollPreCharacterChangedMessage) and
 // stops it on "Stop". Logged with the call chain, to see where a second Start comes from.
-const uintptr_t kPaperdollStarterMethods = 0x141E45F30, kPaperdollStarter = 0x143367E7C;
+GAME uintptr_t kPaperdollStarterMethods = 0x141E45F30, kPaperdollStarter = 0x143367E7C;
 static PaperdollEventFn g_paperdoll_starter = nullptr;
 
 static uintptr_t paperdoll_starter_hook(void* entity, void* event) {

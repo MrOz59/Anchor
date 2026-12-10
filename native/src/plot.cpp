@@ -15,9 +15,9 @@ namespace anchor {
 // registrations in their destructor. On a guest some of them were destroyed and left registered: the
 // object still has its abstract base's table (0x141F96A20) and the first flag change crashed the guest
 // in that function. Before each flag change, such registrations get a function that does nothing.
-const uintptr_t kPlotListenerMethods = 0x142099660, kPlotListener = 0x1440510E4;
+GAME uintptr_t kPlotListenerMethods = 0x142099660, kPlotListener = 0x1440510E4;
 const uint32_t kPlotCategory = 0x7C8AA342, kPlotFlagUpdate = 0x3B8C8CAD;
-const uintptr_t kPlotWatcherCallback = 0x14340595E, kPlotWatcherBase = 0x141F96A20;
+GAME uintptr_t kPlotWatcherCallback = 0x14340595E, kPlotWatcherBase = 0x141F96A20;
 typedef uintptr_t (*PlotListenerFn)(void* self, void* message);
 static PlotListenerFn g_plot_listener = nullptr;
 static int g_plot_disarmed = 0;

@@ -11,7 +11,7 @@
 
 namespace anchor {
 
-const uintptr_t kFadeIn = 0x1439EE997;
+GAME uintptr_t kFadeIn = 0x1439EE997;
 const int kFadeAudioValue = 0x124;  // current value of channel 7 (1 = faded out)
 const int kFadeInputValue = 0x19C;  // channel 10
 const int kUiStatePlaying = 5;
@@ -54,18 +54,18 @@ void unblock_guest() {
 
 // Diagnostics (ANCHOR_TRACE): the UI system is told of each change of UI state (2/3 loading single
 // or multiplayer, 5 playing, 7 title screen and menus) through this method; log the new state and who changed it.
-const uintptr_t kUiStateListenerMethods = 0x141EA8170;
-const uintptr_t kUiStateChanged = 0x143461C6C;  // entry 5: (UI system + 0x30, ?, state record with the state at +8)
+GAME uintptr_t kUiStateListenerMethods = 0x141EA8170;
+GAME uintptr_t kUiStateChanged = 0x143461C6C;  // entry 5: (UI system + 0x30, ?, state record with the state at +8)
 typedef uintptr_t (*UiStateChangedFn)(void* self, void* a2, void* state, void* a4);
 static UiStateChangedFn g_ui_state_changed = nullptr;
-const uintptr_t kConnectMessage = 0x1431194CC;  // makes the client's "connect to server" message (0x90 bytes); +0x28 address
-const uintptr_t kPostDeferred = 0x14304DC25;    // void(dispatcher, heap message, delay): takes the message
+GAME uintptr_t kConnectMessage = 0x1431194CC;  // makes the client's "connect to server" message (0x90 bytes); +0x28 address
+GAME uintptr_t kPostDeferred = 0x14304DC25;    // void(dispatcher, heap message, delay): takes the message
 char g_join_address[64] = "";
 bool g_join_posted = false;
 
 // A message for the UI system that it would also get on its own when the game starts: posted with a
 // delay, it makes the UI's message handler run then, on the UI's own thread (see start_guest_ui).
-const uintptr_t kUiNotificationsMessage = 0x144B1F7BC;  // makes a UITrySendingAllNotificationsMessage (0x40 bytes)
+GAME uintptr_t kUiNotificationsMessage = 0x144B1F7BC;  // makes a UITrySendingAllNotificationsMessage (0x40 bytes)
 
 void post_ui_tick(float delay) {
     char* globals = *(char**)kClientGlobals;
@@ -85,7 +85,7 @@ static void post_connect(const char* address, float delay) {
 }
 
 // What the pause menu's "Main Menu" posts: ClientExitToMenuMessage, +0x28 the reason (0 none).
-const uintptr_t kExitToMenuMessage = 0x144BD81D9;  // makes one (0x30 bytes)
+GAME uintptr_t kExitToMenuMessage = 0x144BD81D9;  // makes one (0x30 bytes)
 const int kUiStateFrontend = 7;
 bool g_connect_at_menu = false;  // guest: connect to the host once back in the main menu
 
@@ -246,8 +246,8 @@ void install_ui_state_watch() {
 }
 
 // Diagnostics (ANCHOR_TRACE): every message the client's party manager handles.
-const uintptr_t kClientPartyMethods = 0x141E63BB0;  // method table at client party manager + 0x178
-const uintptr_t kClientPartyHandler = 0x143424467;  // entry 0: (client party manager + 0x178, message)
+GAME uintptr_t kClientPartyMethods = 0x141E63BB0;  // method table at client party manager + 0x178
+GAME uintptr_t kClientPartyHandler = 0x143424467;  // entry 0: (client party manager + 0x178, message)
 static ClientPartyHandlerFn g_client_party_handler = nullptr;
 static int g_client_party_logged = 0;
 

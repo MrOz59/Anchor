@@ -184,8 +184,8 @@ void ask_fog(SOCKET udp, const sockaddr_in& host) {
 // fog answer (AFC1E115) until the host's DLL sent the bytes, then gets it with the guest's own copy;
 // after 8 s without them it gets the answer without fog.
 
-const uintptr_t kServerMapListenerEntry = 0x141E44B70, kServerMapListener = 0x14336BDC0;
-const uintptr_t kClientMapListenerEntry = 0x141E73D90, kClientMapListener = 0x1434847CF;
+GAME uintptr_t kServerMapListenerEntry = 0x141E44B70, kServerMapListener = 0x14336BDC0;
+GAME uintptr_t kClientMapListenerEntry = 0x141E73D90, kClientMapListener = 0x1434847CF;
 const uint32_t kFogDataSent = 0xAFC1E115;
 const ULONGLONG kFogPatience = 8000;
 static PaperdollListenerFn g_server_map_listener = nullptr, g_client_map_listener = nullptr;

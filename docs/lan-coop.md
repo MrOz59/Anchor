@@ -56,7 +56,13 @@ still in the menu, the DLL waits.
   guest without control.
 
 - Both copies must be the same version (patch 11) and use the same data: the same `-dataPath` on
-  both, or on neither. On another version of the game the DLL does nothing.
+  both, or on neither.
+- The DLL was mapped on one build (922724, the Heroic copy, network protocol 70). On any other build
+  it finds its addresses by signature once the game runs, and does nothing if one is missing (see
+  [native/README.md](../native/README.md), "Addresses on other builds"). On the EA app's build
+  (923305, protocol 71) it found all of them on 2026-12-10, installed its hooks and the server
+  answered over the sealed network. A full session on that build is not tested yet. Builds with
+  different protocols cannot play together: every player needs the same build.
 - Without `ANCHOR` (or without `ANCHOR_KEY`) the DLL only forwards the DirectInput calls. Without `WINEDLLOVERRIDES` Wine
   does not even load it.
 - On the guest, the DLL also adjusts two things the game decides by itself. It uses the host's

@@ -6,7 +6,7 @@
 
 namespace anchor {
 
-const uintptr_t kFirstHuman = 0x143BA4171;     // player*(players): the first player that is not an AI (the host)
+GAME uintptr_t kFirstHuman = 0x143BA4171;     // player*(players): the first player that is not an AI (the host)
 
 // Party manager fields.
 const int kSlots = 0x220;           // vector of member slots, 0xE0 bytes each
@@ -22,7 +22,7 @@ const int kConnectionPeer = 0x618;    // in a server connection: the client's ad
 // character from its AI player (put aside, to be deleted), gives it to the player, puts the player
 // in the character's team, adds it to the players told about the party, queues the "member spawned"
 // notices for it (last argument), and makes the member leader only if there is none.
-const uintptr_t kAssignMember = 0x1433AAAC2;  // bool(party, player, slot, notify)
+GAME uintptr_t kAssignMember = 0x1433AAAC2;  // bool(party, player, slot, notify)
 void* slot_character(void* slot);
 void* connection_of(void* player);
 void send_selected(void* connection, bool local, uint32_t member);

@@ -8,7 +8,7 @@
 namespace anchor {
 
 extern Mirror g_journal_mirror;
-const uintptr_t kClientJournal = 0x142A7CAC0;
+GAME uintptr_t kClientJournal = 0x142A7CAC0;
 extern bool g_journal_hidden_ready;
 void build_journal();
 void sync_closed_entries(bool now);

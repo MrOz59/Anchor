@@ -24,14 +24,19 @@ $(OBJ)/monocypher.o: vendor/monocypher/monocypher.c
 	@mkdir -p $(OBJ)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-# Tests of the parts that need neither the game nor Windows, built for this machine.
+# Tests of the parts that need neither the game nor Windows, built for this machine. With the
+# reference build's memory image (tools/re/img.py), scan_test also checks every signature on it.
+REFERENCE_IMAGE = ../build/dump/image.bin
+
 test:
 	@mkdir -p $(OUT)/tests
 	c++ -O2 -Wall -Wextra -std=c++17 -o $(OUT)/tests/bounds_test tests/bounds_test.cpp
 	cc -O2 -c -o $(OUT)/tests/monocypher.o vendor/monocypher/monocypher.c
 	c++ -O2 -Wall -Wextra -std=c++17 -o $(OUT)/tests/seal_test tests/seal_test.cpp src/seal.cpp $(OUT)/tests/monocypher.o
+	c++ -O2 -Wall -Wextra -std=c++17 -o $(OUT)/tests/scan_test tests/scan_test.cpp src/scan.cpp
 	$(OUT)/tests/bounds_test
 	$(OUT)/tests/seal_test
+	$(OUT)/tests/scan_test $(REFERENCE_IMAGE)
 
 clean:
 	rm -rf $(OBJ) $(OUT)/dinput8.dll $(OUT)/tests

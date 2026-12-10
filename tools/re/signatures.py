@@ -1,9 +1,8 @@
 """Signatures for every game address the DLL uses, so that it finds them in other builds.
 
-Reads the addresses from the .gaddr section of the built DLL (build/native/dinput8.dll: every word
-there that falls inside the game's image) and the reference build's memory image
-(build/dump/image.bin, see img.py), and writes native/src/signatures.inc, whose rows are explained
-in native/src/scan.h.
+Reads a mod's addresses from the .gaddr section of its built DLL (every word there that falls inside
+the game's image) and the reference build's memory image (build/dump/image.bin, see img.py), and
+writes the mod's signatures.inc, whose rows are explained in native/shared/scan.h.
 
 Patterns are whole instructions of one function (the exception table, .pdata, gives where each
 function starts and ends; the padding between functions differs from build to build). The bytes
@@ -15,7 +14,8 @@ signatures better: the functions of the two builds are paired by the sequence of
 same source, linked in the same order), which gives where each address should be in the other
 build. A pattern is kept only if it also occurs once there and finds that address.
 
-    make -C native && build/venv/bin/python tools/re/signatures.py && make -C native test
+    make -C native && build/venv/bin/python tools/re/signatures.py [mod DLL] [signatures.inc] && make -C native test
+(by default Anchor's: build/native/mods/Anchor/Anchor.dll and native/mods/anchor/signatures.inc)
 A summary goes to build/signatures-report.txt.
 """
 from collections import Counter, defaultdict
@@ -32,8 +32,8 @@ from capstone.x86 import X86_OP_MEM, X86_REG_RIP
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = ROOT / "build/dump/image.bin"
 OTHERS = sorted(p for p in (ROOT / "build").glob("dump-*/image.bin"))
-DLL = ROOT / "build/native/dinput8.dll"
-OUT = ROOT / "native/src/signatures.inc"
+DLL = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/native/mods/Anchor/Anchor.dll"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "native/mods/anchor/signatures.inc"
 REPORT = ROOT / "build/signatures-report.txt"
 
 BASE = 0x140000000
@@ -662,7 +662,7 @@ def similarity(reference, image, target, found, count=12):
 # --- The runtime's rule ---------------------------------------------------------------------------
 
 def resolve(image, rows):
-    """native/src/scan.cpp's rule over an image: {reference: address, "disagree" or None}."""
+    """native/shared/scan.cpp's rule over an image: {reference: address, "disagree" or None}."""
     by_reference = defaultdict(list)
     for row in rows:
         by_reference[row[0]].append(row)

@@ -1,6 +1,6 @@
-// Tests of src/seal.cpp, built and run on the development machine: make -C native test
+// Tests of mods/anchor/seal.cpp, built and run on the development machine: make -C native test
 // The vector at the end is also checked by tests/test_seal.py, against anchor/seal.py.
-#include "../src/seal.h"
+#include "../mods/anchor/seal.h"
 
 #include <stdio.h>
 #include <stdlib.h>

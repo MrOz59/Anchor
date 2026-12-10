@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-#include "../vendor/monocypher/monocypher.h"
+#include "../../vendor/monocypher/monocypher.h"
 
 namespace anchor {
 

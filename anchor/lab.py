@@ -32,7 +32,8 @@ LOG = Path("build/lab.log")
 MEMORY = Path("build/lab.sock")
 GUEST_MEMORY = Path("build/lab-guest.sock")
 GUEST_PREFIX = Path("build/guest-prefix")  # copy of the game's Wine prefix, made on first use
-COOP_DLL = Path("build/native/dinput8.dll")  # built by `make -C native`
+NATIVE = Path("build/native")  # built by `make -C native`: the loader (dinput8.dll) and mods/<Name>/<Name>.dll
+LOADER = NATIVE / "dinput8.dll"
 
 
 def heroic_setup(guest=False):
@@ -195,16 +196,30 @@ def serve_memory(path, prefix):
     return listener
 
 
+def install_file(source, target):
+    """Copy a built file into the game folder, if it differs."""
+    if target.is_file() and target.read_bytes() == source.read_bytes():
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Replace the file instead of writing into it: another copy of the game may have it mapped.
+    fresh = target.with_name(f"{target.name}.{os.getpid()}.new")  # two copies of the rig may start at once
+    shutil.copy2(source, fresh)
+    os.replace(fresh, target)
+
+
+def install_mods(game_folder):
+    """Put the loader and every built mod into the game folder (dinput8.dll, mods/<Name>/)."""
+    if not LOADER.is_file():
+        raise ValueError(f"{LOADER} não existe. Rode: make -C native")
+    install_file(LOADER, game_folder / LOADER.name)
+    for built in sorted((NATIVE / "mods").glob("*/*.dll")):
+        install_file(built, game_folder / built.relative_to(NATIVE))
+
+
 def coop_environment(mode, trace=0):
-    """Put the in-game DLL next to the game and return the environment that makes Wine load it."""
-    if not COOP_DLL.is_file():
-        raise ValueError(f"{COOP_DLL} não existe. Rode: make -C native")
-    target = heroic_setup()[0].parent / COOP_DLL.name
-    if not target.is_file() or target.read_bytes() != COOP_DLL.read_bytes():
-        # Replace the file instead of writing into it: another copy of the game may have it mapped.
-        fresh = target.with_name(f"{target.name}.{os.getpid()}.new")  # two copies of the rig may start at once
-        shutil.copy2(COOP_DLL, fresh)
-        os.replace(fresh, target)
+    """Put the loader and the mods next to the game and return the environment that makes Wine load
+    them, with Anchor in `mode`."""
+    install_mods(heroic_setup()[0].parent)
     env = {"WINEDLLOVERRIDES": "dinput8=n,b", "ANCHOR": mode, "ANCHOR_KEY": session_key()}
     if trace:
         env["ANCHOR_TRACE"] = str(trace)

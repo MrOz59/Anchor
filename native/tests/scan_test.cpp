@@ -1,9 +1,9 @@
-// Tests of src/scan.cpp, built and run on the development machine: make -C native test
+// Tests of shared/scan.cpp, built and run on the development machine: make -C native test
 //
 // The synthetic cases check each kind of signature row. Given the reference build's memory image
 // (build/dump/image.bin, see tools/re/img.py) as argument, it also resolves the real table
-// (src/signatures.inc) over it, where every address must come out as itself.
-#include "../src/scan.h"
+// (Anchor's signatures.inc) over it, where every address must come out as itself.
+#include "../shared/scan.h"
 
 #include <chrono>
 #include <stdio.h>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace anchor;
+using namespace shared;
 
 static int failures = 0;
 
@@ -110,7 +110,7 @@ static void synthetic() {
 }
 
 static const Signature kSignatures[] = {
-#include "../src/signatures.inc"
+#include "../mods/anchor/signatures.inc"
 };
 
 static void reference_image(const char* path) {

@@ -1,5 +1,5 @@
-// Shared by every module: the game build this DLL was made for, the lock and the mode (host or
-// guest), method-table hooks, and helpers for the engine's objects, messages and containers.
+// Shared by every module of Anchor: the game's measures, the lock and the mode (host or guest),
+// method-table hooks, and helpers for the engine's objects, messages and containers.
 
 #pragma once
 
@@ -15,17 +15,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../../shared/game.h"  // GAME addresses, the reference build
+
 namespace anchor {
 
-// Every address in the game's executable is written as it is in the build the mod was mapped on (the
-// reference build: patch 11, build 922724) and declared GAME: a variable in the DLL's .gaddr section.
-// On any other build the resolver (resolve.cpp) finds each one by its signature and rewrites these
-// variables in place before anything is hooked, so the code that uses them never changes.
-#define GAME static __attribute__((section(".gaddr"), used))
-
-const uintptr_t kImageBase = 0x140000000;
-const uint32_t kImageTimestamp = 0x55D7832F;  // the reference build
-const uint32_t kImageSize = 0x64AB000;
+using shared::kImageBase;
 extern uintptr_t g_image_end;                // the end of the running game's image, whatever its build
 extern uintptr_t g_code_start, g_code_end;  // the span of its executable pages (see resolve.cpp)
 extern CRITICAL_SECTION g_lock;

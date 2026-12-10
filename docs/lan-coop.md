@@ -1,8 +1,8 @@
 # LAN co-op
 
 The campaign already runs as a server and a client inside one process. The two talk through
-"memory sockets", an internal stand-in for UDP. The DLL in `native/` is loaded in place of
-`dinput8.dll` and gives each memory socket a real UDP socket on the same port. It does not change
+"memory sockets", an internal stand-in for UDP. Anchor (`native/mods/anchor/`), loaded by our mod
+loader in place of `dinput8.dll`, gives each memory socket a real UDP socket on the same port. It does not change
 the game's code: it only replaces entries of method tables. What we know about the server (its
 parts, messages, replication, tools and outside sources) is in [server.md](server.md).
 
@@ -24,10 +24,11 @@ the save again.
 Building the DLL needs mingw-w64:
 
 ```sh
-make -C native -j     # writes build/native/dinput8.dll
+make -C native -j     # writes build/native/dinput8.dll (the loader) and build/native/mods/Anchor/Anchor.dll
 ```
 
-To try it outside the test rig, copy `build/native/dinput8.dll` to the game folder and set these
+To try it outside the test rig, copy `build/native/dinput8.dll` and the `build/native/mods` folder
+to the game folder, and set these
 environment variables in the launcher (in Heroic: game settings, Advanced):
 
 | Who | Variables | Game argument |
@@ -294,12 +295,12 @@ still in the menu, the DLL waits.
   sender id, and numbers its datagrams; a receiver refuses a number it saw (a window of 2048). A
   datagram that does not open is dropped before the game or the DLL reads any of it, so whoever
   reaches the port without the passphrase can neither talk to the games' packet readers nor read the
-  traffic. The format is in `native/src/seal.h`. `anchor/seal.py` does the same in Python, and both
+  traffic. The format is in `native/mods/anchor/seal.h`. `anchor/seal.py` does the same in Python, and both
   are checked against one vector (`make -C native test`, `tests/test_seal.py`).
   - Before that, a single forged datagram could overflow the heap of either game: the checks on the
     pieces of the DLLs' transfers (faces, builds, backpack, journal, pins, fog) were done in 32 bits,
     and a length near 2^32 wrapped them. They are now done in 64 bits in one place
-    (`native/src/bounds.h`, tested with forged values in `native/tests/bounds_test.cpp`), a piece
+    (`native/mods/anchor/bounds.h`, tested with forged values in `native/tests/bounds_test.cpp`), a piece
     must be exactly what a sender makes, a guest takes the DLLs' datagrams from its host only, and
     the characters the games exchange must have a class, gender and race the creator makes.
   - What it does not do: players who have the passphrase trust each other (a guest can still send
@@ -326,4 +327,5 @@ still in the menu, the DLL waits.
     sent twice %). Set it on both games for both directions. Testing between two machines on a real
     network is still to do.
 - Do not use `ANCHOR=join` with the official multiplayer: it replaces the online service's sockets.
-- The log is in the game folder: `anchor-host.log` or `anchor-join.log`.
+- The log is in the game folder, under `mods/Anchor/`: `anchor-host.log` or `anchor-join.log`.
+  `mods/loader.log` says which mods the loader loaded.

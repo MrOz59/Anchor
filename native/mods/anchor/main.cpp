@@ -1,4 +1,4 @@
-// Anchor: the in-game part, loaded by the game as dinput8.dll.
+// Anchor: LAN co-op for the campaign, a mod the loader (native/loader) loads as mods\Anchor\Anchor.dll.
 //
 // The campaign runs a server and a client in one process. They talk through "memory sockets":
 // an in-process stand-in for UDP, where a packet is queued under its destination port. This DLL
@@ -7,8 +7,9 @@
 //   - a packet sent to an address that is not this machine's loopback leaves through the twin;
 //   - when a memory socket has nothing queued, it receives from its twin.
 //
-// It is loaded in place of dinput8.dll (WINEDLLOVERRIDES=dinput8=n,b under Proton) and changes no
-// game code: it only replaces entries in method tables.
+// It changes no game code: it only replaces entries in method tables. It starts when the loader
+// loads it (ModLoad), or on another build than the reference one once the game's code runs
+// (ModGameRunning): see shared/mod.h and shared/game.h.
 //
 // Settings come from the environment:
 //   ANCHOR=host[:port]   also open the twin of the server socket (default port 25200) at once,
@@ -21,14 +22,15 @@
 //                          the host's packet encoding and the host's frame size (see net.cpp)
 //   ANCHOR_SCAN=1        on the reference build, look the addresses up by signature anyway (as on any
 //                          other build, once the game's code runs) and log whether each is found where
-//                          it is: the check of src/signatures.inc in the game itself
+//                          it is: the check of signatures.inc in the game itself
 //   ANCHOR_TRACE=n       diagnostics: log the first n packets of each direction as hex; when this
 //                          side sends a disconnect, the last packets it received and the call stack;
 //                          packets the game cannot read to their end, and which part failed; and
 //                          every 10 seconds, datagrams per UDP port and the fate of ghost packets
-// Without ANCHOR the DLL only forwards DirectInput.
+// Without ANCHOR the mod does nothing.
 
 #include "core.h"
+#include "../../shared/mod.h"
 #include "armor.h"
 #include "backpack.h"
 #include "bodies.h"
@@ -72,30 +74,30 @@ static volatile LONG g_waiting = 0;  // 1: start once the game's code runs (its 
 
 static void start(bool host);
 
-static void setup(HMODULE self) {
+// Reads the settings and starts, or waits for the game's code to run. False when it does nothing.
+static bool setup() {
     char mode[64] = "";
     GetEnvironmentVariableA("ANCHOR", mode, sizeof mode);
-    if (!mode[0]) return;
-    g_self = self;
+    if (!mode[0]) return false;
     InitializeCriticalSection(&g_lock);
     bool host = strncmp(mode, "host", 4) == 0 && (mode[4] == 0 || mode[4] == ':');
-    open_log(self, host);
+    open_log(g_self, host);
     char trace[16] = "";
     if (GetEnvironmentVariableA("ANCHOR_TRACE", trace, sizeof trace)) g_trace = atoi(trace);
     if (!host && strncmp(mode, "join:", 5) == 0 && strlen(mode + 5) < sizeof g_join_address) strcpy(g_join_address, mode + 5);
     if (!host && strcmp(mode, "join") != 0 && !g_join_address[0]) {
         log_line("unknown ANCHOR mode '%s': doing nothing", mode);
-        return;
+        return false;
     }
     if (host && mode[4] == ':') g_port = atoi(mode + 5);
     if (g_port < 1 || g_port > 65535) {
         log_line("bad port in ANCHOR='%s': doing nothing", mode);
-        return;
+        return false;
     }
     bool reference = false;
     if (!measure_game(&reference)) {
         log_line("the game is not loaded where it always is: doing nothing");
-        return;
+        return false;
     }
     char scan[8] = "";
     bool scan_anyway = GetEnvironmentVariableA("ANCHOR_SCAN", scan, sizeof scan) && scan[0] == '1';
@@ -106,9 +108,10 @@ static void setup(HMODULE self) {
                              "looked up by signature once the game's code runs");
         g_start_host = host;
         InterlockedExchange(&g_waiting, 1);
-        return;
+        return true;
     }
     start(host);
+    return true;
 }
 
 static void start(bool host) {
@@ -170,36 +173,22 @@ static void start(bool host) {
 
 using namespace anchor;
 
-// --- dinput8.dll stand-in: the game only needs DirectInput8Create ---
+// --- What the loader calls (shared/mod.h) ---
 
-extern "C" __declspec(dllexport) HRESULT WINAPI DirectInput8Create(HINSTANCE instance, DWORD version, REFIID iid, void** out,
-                                                                   void* outer) {
-    typedef HRESULT(WINAPI * Create)(HINSTANCE, DWORD, REFIID, void**, void*);
-    static Create real = nullptr;
-    if (InterlockedExchange(&g_waiting, 0)) {
-        bool reference = false;
-        if (measure_game(&reference) && resolve_game_addresses(reference)) start(g_start_host);
-    }
-    if (!real) {
-        wchar_t path[MAX_PATH];
-        UINT length = GetSystemDirectoryW(path, MAX_PATH);
-        if (length && length + 16 < MAX_PATH) {
-            wcscpy(path + length, L"\\dinput8.dll");
-            HMODULE module = LoadLibraryW(path);
-            if (module) real = (Create)(void*)GetProcAddress(module, "DirectInput8Create");
-        }
-        if (!real) {
-            log_line("the system dinput8.dll could not be loaded: %lu", GetLastError());
-            return E_FAIL;
-        }
-    }
-    return real(instance, version, iid, out, outer);
+MOD_EXPORT int ModLoad(const ModLoader*) {
+    return setup() ? 1 : 0;
+}
+
+MOD_EXPORT void ModGameRunning() {
+    if (!InterlockedExchange(&g_waiting, 0)) return;
+    bool reference = false;
+    if (measure_game(&reference) && resolve_game_addresses(reference)) start(g_start_host);
 }
 
 extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(self);
-        setup(self);
+        g_self = self;
     }
     return TRUE;
 }

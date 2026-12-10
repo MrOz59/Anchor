@@ -1,6 +1,6 @@
-// The game's addresses on any build. The mod's addresses are those of the reference build (see GAME
-// in core.h); on another build they are found by signature (scan.h) and the DLL's .gaddr variables
-// are rewritten before anything is hooked.
+// Anchor's addresses on any build: those of the reference build (GAME, shared/game.h); on another
+// build they are found by signature (shared/scan.h) and the DLL's .gaddr variables are rewritten
+// before anything is hooked.
 
 #pragma once
 

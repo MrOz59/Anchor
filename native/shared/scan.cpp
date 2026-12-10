@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-namespace anchor {
+namespace shared {
 
 namespace {
 
@@ -263,4 +263,4 @@ int resolve_signatures(const Signature* signatures, size_t count, const Region* 
     return n;
 }
 
-}  // namespace anchor
+}  // namespace shared

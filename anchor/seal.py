@@ -1,4 +1,4 @@
-"""The sealing of the players' datagrams, as the in-game DLL does it (native/src/seal.h).
+"""The sealing of the players' datagrams, as the in-game DLL does it (native/mods/anchor/seal.h).
 
 A sealed datagram: version (1 byte) | sender id (u64) | counter (u64) | ciphertext | tag (16 bytes),
 ChaCha20-Poly1305 with the sender's own key, the nonce 4 zero bytes and the counter, the first 17

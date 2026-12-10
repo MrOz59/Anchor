@@ -1,8 +1,9 @@
 // Finding the game's addresses by signature, in any build: the part that needs neither Windows nor
 // the game, so that it is tested on the development machine (native/tests/scan_test.cpp).
+// Shared by every mod (see game.h).
 //
 // Every address the mod uses is known in the reference build. tools/re/signatures.py writes, for
-// each, one or more signatures (src/signatures.inc) taken from a memory image of that build:
+// each, one or more signatures (the mod's signatures.inc) taken from a memory image of that build:
 //   at        address = match + a: the pattern holds the address itself.
 //   relative  address = match + b + int32 at (match + a): an instruction in the pattern refers to the
 //             address (a: its rel32 or disp32 field, b: the end of that instruction).
@@ -21,7 +22,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace anchor {
+namespace shared {
 
 enum SignatureKind : uint8_t { kAt = 0, kRelative = 1, kOffset = 2, kPointer = 3, kHolder = 4 };
 
@@ -65,4 +66,4 @@ int resolve_signatures(const Signature* signatures, size_t count, const Region* 
 // The resolution of `reference` in `table` (n entries, sorted), or nullptr.
 const Resolution* find_resolution(const Resolution* table, int n, uint64_t reference);
 
-}  // namespace anchor
+}  // namespace shared

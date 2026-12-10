@@ -1,5 +1,5 @@
-// Tests of src/bounds.h, built and run on the development machine: make -C native test
-#include "../src/bounds.h"
+// Tests of mods/anchor/bounds.h, built and run on the development machine: make -C native test
+#include "../mods/anchor/bounds.h"
 
 #include <stdio.h>
 #include <stdlib.h>

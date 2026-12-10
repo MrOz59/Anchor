@@ -25,7 +25,8 @@ login.
 ## How it works
 
 The campaign already runs as a server and a client inside one process, talking through "memory
-sockets". The DLL in `native/` is loaded by the game in place of `dinput8.dll` and gives each memory
+sockets". Anchor is a mod that our loader, loaded by the game in place of `dinput8.dll`, loads from
+`mods/Anchor/` (see [native/README.md](native/README.md)). It gives each memory
 socket a real UDP socket. It does not patch the game's code: like
 [Kyber](https://github.com/ArmchairDevelopers/Kyber), it only replaces entries of method tables.
 Where single player reads the server's state directly (the map's fog, the journal, the backpack and
@@ -37,7 +38,7 @@ nobody else on the network can talk to the games or read their traffic.
 
 | Path | What it holds |
 |------|---------------|
-| `native/` | The in-game DLL, one module per feature in `native/src/` (index in [native/README.md](native/README.md)), built with mingw-w64 |
+| `native/` | The in-game part, built with mingw-w64: the mod loader (`native/loader/`), what mods share (`native/shared/`), and Anchor, one module per feature in `native/mods/anchor/` (index in [native/README.md](native/README.md)) |
 | `anchor/` | Python: the in-game test rig (`anchor.lab`), access to the game's memory, and the first prototype (companion orders: mod builder, installer and network session) |
 | `tools/re/` | Reverse-engineering helpers that work on a memory dump of the running game |
 | `tests/` | Unit tests |
@@ -55,7 +56,7 @@ nobody else on the network can talk to the games or read their traffic.
 ## Building
 
 ```sh
-make -C native -j     # writes build/native/dinput8.dll
+make -C native -j     # writes build/native/dinput8.dll (the loader) and build/native/mods/Anchor/Anchor.dll
 make -C native test   # tests of the parts that need neither the game nor Windows
 ```
 
@@ -108,8 +109,8 @@ sockets. `--trace N` logs the first N packets of each direction and turns on the
 every 10 seconds, how many datagrams passed and the fate of the replicated objects' packets
 (delivered, lost, forgotten). It also logs the packets the game cannot read to the end, and which
 part of the reading failed. `ANCHOR_TRAFFIC=1` in the environment logs the network messages each
-game sends, by type (see [docs/server.md](docs/server.md)). The rig copies the DLL to the game
-folder; delete `dinput8.dll` and the `anchor-*.log` files there when you are done.
+game sends, by type (see [docs/server.md](docs/server.md)). The rig copies the loader and the mods
+to the game folder (`dinput8.dll`, `mods/`); delete both there when you are done.
 
 The executable is encrypted on disk, so code analysis uses a copy of the running game's memory.
 `lab run` gives access to that memory (`anchor/memory.py`), and `tools/re/` has the rest:
@@ -122,5 +123,5 @@ python tools/re/msgs.py build                 # the engine's message table: buil
 python tools/re/msgs.py who MessageName       # who builds the message and where its type is compared
 python tools/re/names.py 38e42778             # names a hash (message, category, event); --log FILE names a whole log
 python tools/re/dump_image.py                 # another build's image (build/dump-<build>/image.bin), to check signatures on
-build/venv/bin/python tools/re/signatures.py  # signatures of the DLL's addresses: native/src/signatures.inc
+build/venv/bin/python tools/re/signatures.py  # signatures of Anchor's addresses: native/mods/anchor/signatures.inc
 ```

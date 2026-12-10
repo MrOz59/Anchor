@@ -29,10 +29,11 @@ address:
 - both players move in the same world and switch characters through the portraits;
 - the guest's Character Record and Inventory work, with the party's shared backpack;
 - the guest's map, journal, Codex, quest tracker and mini map show the host's campaign;
-- the guest follows the host through region changes; saving and loading stay with the host.
+- the guest follows the host through region changes and into the hubs (Haven, Skyhold); saving and
+  loading stay with the host.
 
-Not done yet: the guest's side of conversations, the guest in hubs (Haven, Skyhold), stores and
-crafting with a guest, and the guest's fast travel. The full state is in
+Not done yet: the guest's side of conversations, cutscenes, stores and crafting with a guest, and the
+guest's fast travel. The full state is in
 [docs/lan-coop.md](docs/lan-coop.md). All players need the same build: the Heroic copy speaks network
 protocol 70, the EA app's 71.
 

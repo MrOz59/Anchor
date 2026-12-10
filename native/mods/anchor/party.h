@@ -40,8 +40,10 @@ struct Guest {
     ULONGLONG playing_since;  // when it got its member (stage kDone)
     bool placed;              // its own character was put next to the host's
     bool dropped;             // its connection was closed by the host (it stopped answering)
+    bool hub;                 // its slot is an empty one of a hub, made for it (see spawn_in_hub)
 };
 
+void list_member(char* party, char* slot, bool in);  // a hub's guest slot in or out of the makeup clients get
 extern Guest g_guests[8];
 extern int g_guest_count;
 Guest* find_guest(void* player);

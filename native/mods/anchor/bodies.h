@@ -26,6 +26,7 @@ struct Body {
     bool worn;         // it is
     bool leave;        // the guest left: make the companion again, at the next update
     bool leaving;      // that was asked
+    bool hub;          // the slot was an empty one of a hub, made for the guest: when it leaves, it is emptied again
     uint32_t member;   // the companion whose slot it is
     uint32_t cache_id; // key of the guest character's build in the member cache
     int head_id;       // the face's head id on every client
@@ -60,6 +61,11 @@ GAME uintptr_t kInt32Type = 0x142CEE758;
 // property of its data (+0x28) in that context.
 GAME uintptr_t kPropertyContext = 0x14395BFD4;  // (graph, out 24-byte context)
 void install_spawners();
+// Hubs: the party has no companions there, and the level makes no one (see bodies.cpp).
+bool party_in_hub(char* party);
+char* hub_slot(char* party, int* index);  // an empty slot for a guest, and its fixed index
+bool spawn_in_hub(char* slot, int index, uint32_t member);
+void forget_hub_bodies();  // the level changes
 int body_of_member(int member);
 
 }  // namespace anchor

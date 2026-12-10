@@ -15,7 +15,7 @@ State on 2026-12-08, tested with two copies of the game on one machine, over the
 | 2. Second copy connecting | **Works.** The guest receives the host's whole world and enters the game. The connection stays stable and no packet is lost either way. |
 | 3. Guest controlling a companion | **Works, with limits.** The guest gets a companion (the first one the AI drives; in the test save, Varric). It sees the world with the camera behind the character, with a HUD, and walks with the keyboard; the host sees the movement. Both switch characters freely through the portraits, as in single player, but neither takes the character the other one controls. The guest can also control the Inquisitor: its game receives from the host the appearance she has in the save. When the guest leaves or stops answering for 20 seconds, the companion goes back to the AI, and the guest can reconnect. The guest's pause menu works, with Save and Load always locked. Its HUD, map, journal and Codex show the host's campaign, and its menu shows the Inquisition's Power (8 on both games with a save from later in the game). |
 | 3b. Guest with its own character | **Works, with limits.** On joining a host in whose campaign it has no character yet, the guest goes through the campaign's character creator (race, class, face, name). Then it enters the host's game with that character: a companion's slot is remade with its body, face and sheet (level, attributes, abilities, clothes), and both players see it that way. The character is kept on both sides, and the sheet keeps the progression made in the campaign. When the same guest comes back, it enters with it directly. When it leaves, the companion comes back as it was. Limits: see below. |
-| 4. Conversations, cutscenes, saves and map changes with two players | **In progress.** Region changes work: the guest follows the host to the new level. Saving and loading belong to the host. Conversations belong to the host (the guest's side is not checked in a real conversation yet). Cutscenes are not tried yet. |
+| 4. Conversations, cutscenes, saves and map changes with two players | **In progress.** Region changes work: the guest follows the host to the new level, hubs (Haven, Skyhold) included. Saving and loading belong to the host. Conversations belong to the host (the guest's side is not checked in a real conversation yet). Cutscenes are not tried yet. |
 
 The host keeps the camera, the HUD and the party's leadership. It sees the guest's name above the
 guest's companion. The other companions sometimes wander from the host's character while a guest is
@@ -287,8 +287,23 @@ still in the menu, the DLL waits.
   from the server's shutdown until the new level's party exists. If nothing comes in a minute and a
   half, the guest goes back to the menu and waits there. Tested on 2026-12-06: Hinterlands → Haven →
   Hinterlands, including the party selection screen when leaving Haven.
-  - **Base (Haven):** the field party is empty, so the guest connects but keeps a black screen until
-    the host leaves. The spawners of slots 1 to 3 exist in Haven, but do not answer a spawn request.
+  - **Hubs (Haven, Skyhold), since 2026-12-10.** A hub dissolves the party: slots 1 to 3 keep no
+    member and no fixed index, and the level never tells its party spawners to make anyone. The
+    party still asks (`PartyManagerSpawnPlayerMessage`), but the level entity that hears it fires an
+    event the hub's graph does not lead to the spawners. The guest used to connect and keep a black
+    screen. Now the host's DLL gives a guest that brought its own character an empty slot. It sets the
+    slot up as asked to spawn and sends the spawner of that index the level's "query" and "spawn"
+    events itself. Each slot has two spawners: the one whose query outputs are wired to the graph's
+    blueprint query. The guest's character is made with its body, face and build. The slot is put in
+    the party's makeup (`+0x1E0`, which the hub leaves with the Inquisitor alone), so every client
+    lists it: the face goes on, the HUD shows its portrait, and it wears the hub's casual clothes like
+    the Inquisitor. Its member id is the companion's the guest last replaced (Varric, 8, by default;
+    `ANCHOR_HUB_MEMBER` for tests). When the guest leaves, the party takes the character away and
+    asks for the companion again; the DLL stops that request and empties the slot as the hub keeps
+    it. On a level change the hub's slot is forgotten. Making the character while the hub's own
+    characters were still being made stopped the host's game, so the DLL waits for the level to be up
+    for 8 seconds. Checked on 2026-12-10 with a save in Skyhold: joining, leaving, joining again,
+    Skyhold → Hinterlands (party selection) → Skyhold with the guest in.
 - A guest that hangs or is force-closed: the server kept its connection forever, and the host's next
   region change or load stayed on the loading screen. Now, 25 seconds after the guest stops
   answering, the host's DLL closes that connection.

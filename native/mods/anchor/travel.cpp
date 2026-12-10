@@ -1,6 +1,7 @@
 // Region changes: the host's server stops, and a guest follows the host to its next level.
 
 #include "travel.h"
+#include "bodies.h"
 #include "characters.h"
 #include "join.h"
 #include "log.h"
@@ -67,6 +68,7 @@ void stop_server_hook(void* self) {
     g_server_stopped_at = GetTickCount64();
     g_party_alive_at = 0;
     log_line("the campaign's server stops (a change of level)");
+    forget_hub_bodies();
     if (g_trace) {
         log_line("  stopped by method %d (holder %p, server %p); stack:", N, self, field<void*>(self, 0x48));
         log_stack();

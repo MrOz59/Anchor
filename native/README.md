@@ -49,6 +49,8 @@ the others. The details are in `shared/mod.h`.
 
 ## Helm
 
+The state, the reasons and how to use it are in [../docs/helm.md](../docs/helm.md).
+
 Gamepads, as a compatibility layer: the game keeps reading its pads through XInput, and Helm stands
 in front of what it reads. Under Proton two things stop a DualShock 4 (or any pad) from working:
 

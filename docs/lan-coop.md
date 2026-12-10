@@ -1,9 +1,10 @@
 # LAN co-op
 
 The campaign already runs as a server and a client inside one process. The two talk through
-"memory sockets", an internal stand-in for UDP. Anchor (`native/mods/anchor/`), loaded by our mod
-loader in place of `dinput8.dll`, gives each memory socket a real UDP socket on the same port. It does not change
-the game's code: it only replaces entries of method tables. What we know about the server (its
+"memory sockets", an internal stand-in for UDP. Anchor (`native/mods/anchor/`), a mod our loader
+loads in place of `dinput8.dll` (see the [README](../README.md)), gives each memory socket a real UDP
+socket on the same port. It does not change the game's code: it only replaces entries of method
+tables. What we know about the server (its
 parts, messages, replication, tools and outside sources) is in [server.md](server.md).
 
 State on 2026-12-08, tested with two copies of the game on one machine, over the LAN address:
@@ -21,15 +22,17 @@ guest's companion. The other companions sometimes wander from the host's charact
 in the game, for a reason not known yet. Do not save the host's game after a test: close it and load
 the save again.
 
-Building the DLL needs mingw-w64:
+Building needs mingw-w64:
 
 ```sh
-make -C native -j     # writes build/native/dinput8.dll (the loader) and build/native/mods/Anchor/Anchor.dll
+make -C native -j     # build/native: dinput8.dll (the loader) and mods/ (Anchor, Helm)
 ```
 
-To try it outside the test rig, copy `build/native/dinput8.dll` and the `build/native/mods` folder
-to the game folder, and set these
-environment variables in the launcher (in Heroic: game settings, Advanced):
+To try it outside the test rig, copy `build/native/dinput8.dll` and the `build/native/mods` folder to
+the game folder (Helm comes along; rename `mods/Helm` to `mods/_Helm` to leave it out). Then set
+these environment variables in the launcher. In Heroic they go in the game's settings, Advanced. The
+EA app starts the game itself, so with it they go in the EA app's own environment: in Heronite, the
+EA client's settings.
 
 | Who | Variables | Game argument |
 |-----|-----------|---------------|
@@ -64,8 +67,9 @@ still in the menu, the DLL waits.
   (923305, protocol 71) it found all of them on 2026-12-10, installed its hooks and the server
   answered over the sealed network. A full session on that build is not tested yet. Builds with
   different protocols cannot play together: every player needs the same build.
-- Without `ANCHOR` (or without `ANCHOR_KEY`) the DLL only forwards the DirectInput calls. Without `WINEDLLOVERRIDES` Wine
-  does not even load it.
+- Without `ANCHOR` (or without `ANCHOR_KEY`) Anchor does nothing; the loader still loads the other
+  mods. Without `WINEDLLOVERRIDES` some Protons do not load the loader at all (Proton-CachyOS did
+  load it): set it anyway.
 - On the guest, the DLL also adjusts two things the game decides by itself. It uses the host's
   packet encoding; without it the guest misreads the world's first packet and disconnects. And it
   asks for 4096-byte frames, like the host's local client; with the 1066 bytes the game asks for over

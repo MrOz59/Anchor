@@ -1,9 +1,25 @@
 # Anchor
 
-LAN co-op for the Dragon Age: Inquisition campaign on Linux (Proton), named after the Anchor, the
-mark on the Inquisitor's hand. Each player runs their own copy of the game, and the copies connect
-through the game's own netcode: the campaign's server runs in the host's game, and the guest's game
-joins it as a second client, with a character of its own.
+Mods for Dragon Age: Inquisition on Linux (Proton), named after the Anchor, the mark on the
+Inquisitor's hand. A small mod loader takes the place of the game's `dinput8.dll` and loads each mod
+from `mods/<Name>/`:
+
+- **Anchor**: LAN co-op for the campaign ([docs/lan-coop.md](docs/lan-coop.md));
+- **Helm**: gamepads that work under Proton, such as the DualShock 4 ([docs/helm.md](docs/helm.md)).
+
+The mods change no game code: like [Kyber](https://github.com/ArmchairDevelopers/Kyber), they only
+replace entries of tables of addresses (the engine's method tables, a system DLL's export table).
+They work on the Heroic copy the project was mapped on (build 922724) and find their addresses by
+signature on other builds, such as the EA app's (923305).
+
+Each player needs their own copy of the game. The mods do not touch the copy protection or the EA
+login.
+
+## Anchor: LAN co-op
+
+Each player runs their own copy of the game, and the copies connect through the game's own netcode:
+the campaign's server runs in the host's game, and the guest's game joins it as a second client,
+with a character of its own.
 
 **Not playable end to end yet.** Tested with two copies of the game on one machine, over the LAN
 address:
@@ -17,50 +33,70 @@ address:
 
 Not done yet: the guest's side of conversations, the guest in hubs (Haven, Skyhold), stores and
 crafting with a guest, and the guest's fast travel. The full state is in
-[docs/lan-coop.md](docs/lan-coop.md).
-
-Each player needs their own copy of the game. Anchor does not touch the copy protection or the EA
-login.
-
-## How it works
+[docs/lan-coop.md](docs/lan-coop.md). All players need the same build: the Heroic copy speaks network
+protocol 70, the EA app's 71.
 
 The campaign already runs as a server and a client inside one process, talking through "memory
-sockets". Anchor is a mod that our loader, loaded by the game in place of `dinput8.dll`, loads from
-`mods/Anchor/` (see [native/README.md](native/README.md)). It gives each memory
-socket a real UDP socket. It does not patch the game's code: like
-[Kyber](https://github.com/ArmchairDevelopers/Kyber), it only replaces entries of method tables.
-Where single player reads the server's state directly (the map's fog, the journal, the backpack and
-so on), the two DLLs copy that state over a channel of their own. Every datagram between the games is
-encrypted and authenticated with a key made from a passphrase the players share (`ANCHOR_KEY`), so
-nobody else on the network can talk to the games or read their traffic.
+sockets". Anchor gives each memory socket a real UDP socket. Where single player reads the server's
+state directly (the map's fog, the journal, the backpack and so on), the two games' Anchors copy
+that state over a channel of their own. Every datagram between the games is encrypted and
+authenticated with a key made from a passphrase the players share (`ANCHOR_KEY`), so nobody else on
+the network can talk to the games or read their traffic.
+
+## Helm: gamepads
+
+Under Proton the game stops reading a gamepad after a few frames, and does not read a DualShock 4 at
+all unless Proton shows it as an Xbox-style (XInput) pad. Helm fixes the first: the game's input
+thread asks which window has the focus before each read, and Wine (before 11.16) answers "none".
+With `PROTON_PREFER_SDL=1`, which covers the second, a DualShock 4 works in the game. Next: Helm
+reading the pads itself through SDL3, so that the setting is not needed. The state is in
+[docs/helm.md](docs/helm.md).
+
+## Installing
+
+Build (below), then copy `build/native/dinput8.dll` and the `build/native/mods` folder into the game
+folder:
+
+```text
+Dragon Age Inquisition/
+  dinput8.dll           the loader
+  mods/
+    Anchor/Anchor.dll
+    Helm/Helm.dll
+```
+
+Set `WINEDLLOVERRIDES=dinput8=n,b` in the game's environment so that Wine loads it. Each mod's own
+settings are in its document. To turn a mod off, rename its folder to start with `_`
+(`mods/_Helm`). `mods/loader.log` says which mods were loaded; each mod writes its log in its folder.
 
 ## Layout
 
 | Path | What it holds |
 |------|---------------|
-| `native/` | The in-game part, built with mingw-w64: the mod loader (`native/loader/`), what mods share (`native/shared/`), and Anchor, one module per feature in `native/mods/anchor/` (index in [native/README.md](native/README.md)) |
+| `native/` | The in-game part, built with mingw-w64: the mod loader (`native/loader/`), what mods share (`native/shared/`), Anchor (`native/mods/anchor/`, one module per feature) and Helm (`native/mods/helm/`). Index in [native/README.md](native/README.md) |
 | `anchor/` | Python: the in-game test rig (`anchor.lab`), access to the game's memory, and the first prototype (companion orders: mod builder, installer and network session) |
 | `tools/re/` | Reverse-engineering helpers that work on a memory dump of the running game |
 | `tests/` | Unit tests |
-| `docs/` | [lan-coop.md](docs/lan-coop.md) (state and how to try it), [server.md](docs/server.md) (how the campaign server works), [companion-orders.md](docs/companion-orders.md) (the first prototype) |
-| `build/` | Everything generated, not versioned: the DLL, memory dumps, test saves, the second game's Wine prefix, screenshots |
+| `docs/` | [lan-coop.md](docs/lan-coop.md) (co-op: state and how to try it), [helm.md](docs/helm.md) (gamepads), [server.md](docs/server.md) (how the campaign server works), [companion-orders.md](docs/companion-orders.md) (the first prototype) |
+| `build/` | Everything generated, not versioned: the loader and mods, memory dumps, test saves, the second game's Wine prefix, screenshots |
 
 ## Requirements
 
-- Dragon Age: Inquisition with patch 11, running through Proton (tested with Heroic, on build 922724;
-  other builds are handled by signature, see [native/README.md](native/README.md))
-- mingw-w64, to build the DLL
+- Dragon Age: Inquisition with patch 11, running through Proton. Tested on the Heroic copy (build
+  922724); on the EA app's (923305, run through Heronite) the mods find all their addresses and
+  start, but a full session there is not tested yet. See [native/README.md](native/README.md).
+- mingw-w64, to build the loader and the mods
 - Python 3.10 or newer (tested on 3.14). The test rig needs `python-xlib`, `Pillow`, `cryptography`
   and gamescope; `tools/re/` needs `numpy` and `capstone` (see `pyproject.toml`)
 
 ## Building
 
 ```sh
-make -C native -j     # writes build/native/dinput8.dll (the loader) and build/native/mods/Anchor/Anchor.dll
+make -C native -j     # build/native: dinput8.dll (the loader), mods/Anchor/Anchor.dll, mods/Helm/Helm.dll
 make -C native test   # tests of the parts that need neither the game nor Windows
 ```
 
-How to run it on the host and on the guest is in [docs/lan-coop.md](docs/lan-coop.md).
+How to run the co-op on the host and on the guest is in [docs/lan-coop.md](docs/lan-coop.md).
 
 ## Development
 
@@ -78,7 +114,7 @@ copies into the game, only during the test, the set in `build/test-saves`: a sav
 `ProfileOptions` files written in the same session.
 
 ```sh
-python -m anchor.lab run &            # opens the game with the mod (--stock opens it without, --visible shows the window)
+python -m anchor.lab run &            # opens the game with the loader and the mods (--visible shows the window)
 python -m anchor.lab resume           # passes the title screen and loads the last save
 python -m anchor.lab key KP_1         # presses keys (X11 keysym names)
 python -m anchor.lab shot             # saves a PNG in build/shots
@@ -90,13 +126,21 @@ the session stays in `build/saves-host-*` (or `saves-guest-*`), and the rig open
 until you check it and run `python -m anchor.lab restore-saves`.
 
 The rig expects the game in keyboard/mouse mode, at the default 1280x720 resolution, and the clicks
-of `resume` depend on that.
+of `resume` depend on that. For gamepad tests, make a copy of `build/test-saves` whose profile is in
+gamepad mode, and pass it with `--test-saves`. `PROTON_PREFER_SDL=1` in the environment shows a
+DualShock 4 as an XInput pad (see [docs/helm.md](docs/helm.md)):
+
+```sh
+cp -a build/test-saves build/test-saves-gamepad
+sed -i 's/GstInput.GamePad 0/GstInput.GamePad 1/' build/test-saves-gamepad/ProfileOptions_profile
+PROTON_PREFER_SDL=1 python -m anchor.lab run --test-saves build/test-saves-gamepad &
+```
 
 For LAN co-op the rig opens the host and, with `--guest`, a second copy of the game in a Wine prefix
 of its own (`build/guest-prefix`, copied from the game's prefix on first use):
 
 ```sh
-python -m anchor.lab run --coop host &                # host, with the DLL
+python -m anchor.lab run --coop host &                # host, with Anchor on
 python -m anchor.lab resume                           # loads the test save
 python -m anchor.lab probe <this machine's address>   # asks for a connection over UDP; prints the server's challenge
 python -m anchor.lab --guest run --coop join:<this machine's address>:25200 &
@@ -123,5 +167,5 @@ python tools/re/msgs.py build                 # the engine's message table: buil
 python tools/re/msgs.py who MessageName       # who builds the message and where its type is compared
 python tools/re/names.py 38e42778             # names a hash (message, category, event); --log FILE names a whole log
 python tools/re/dump_image.py                 # another build's image (build/dump-<build>/image.bin), to check signatures on
-build/venv/bin/python tools/re/signatures.py  # signatures of Anchor's addresses: native/mods/anchor/signatures.inc
+build/venv/bin/python tools/re/signatures.py  # signatures of a mod's addresses (Anchor's by default): native/mods/anchor/signatures.inc
 ```

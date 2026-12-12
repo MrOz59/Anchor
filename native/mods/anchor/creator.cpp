@@ -99,8 +99,47 @@ static uint32_t blob_hash(const Blob& blob) {
     return hash;
 }
 
+// Host: a new game's character. A loaded save's comes with the level (the character data answer
+// above), but a new game names its character in the middle of the prologue, with no level load after
+// it: without this the host would tell guests it plays no campaign. Whenever the creator's holder has a
+// named character with a face that is not the one kept, it becomes the campaign's.
+static ULONGLONG g_host_named_at = 0;
+
+static void keep_host_character() {
+    const char* name = field<const char*>(g_holder, kHolderName);
+    const GameVector* records = (const GameVector*)(g_holder + 0x48);
+    if (!name || !name[0] || records->end - records->begin < kFaceRecord) {
+        g_host_named_at = 0;
+        return;
+    }
+    CustomCharacter character = {};
+    memcpy(character.values, g_holder + kHolderValues, sizeof character.values);
+    memcpy(character.more, g_holder + kHolderMore, sizeof character.more);
+    strncpy(character.name, name, sizeof character.name - 1);
+    EnterCriticalSection(&g_lock);
+    bool kept = g_have_character && memcmp(&g_character, &character, sizeof character) == 0;
+    LeaveCriticalSection(&g_lock);
+    if (kept) {
+        g_host_named_at = 0;
+        return;
+    }
+    // The name is given just before the face is baked; a second later both are done.
+    ULONGLONG now = GetTickCount64();
+    if (!g_host_named_at) g_host_named_at = now;
+    if (now < g_host_named_at + 1000) return;
+    g_host_named_at = 0;
+    EnterCriticalSection(&g_lock);
+    g_character = character;
+    g_have_character = true;
+    LeaveCriticalSection(&g_lock);
+    log_line("the campaign's character is now %s (%d %d %d %d %d %d), from the character creator", character.name,
+             character.values[0], character.values[1], character.values[2], character.values[3], character.values[4],
+             character.values[5]);
+}
+
 // Called often on the game's main thread.
 void keep_new_character() {
+    if (g_host && g_holder) keep_host_character();
     if (g_host || g_joined || !g_holder) return;
     ULONGLONG now = GetTickCount64();
     if (g_creating && !g_have_new) {

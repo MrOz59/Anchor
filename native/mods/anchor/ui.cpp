@@ -183,22 +183,24 @@ static void start_guest_ui() {
 // "paused" flag (+0x9838) is set already, it stops the client's own clock and asks the server to stop
 // the world (which the server refuses while guests play, see time_listener_hook). A client whose clock
 // stopped while the server's went on shows the other players' characters where they were, for good.
-// So while a co-op game is on, the flag is kept set: the UI then takes the game for paused already
-// and stops nothing.
+// The UI checks its pause requests (+0x9830) before taking the clock. Only claim the
+// pause while requested. Leaving the flag set during play suppresses basic attacks.
+const int kUiPauseRequests = 0x9830;
 const int kUiPaused = 0x9838;
 static bool g_pause_held = false;
 
 void hold_pause_off(char* ui) {
     if (!ui) return;
     bool coop = g_host ? guests_playing() : g_joined;
-    if (coop) {
-        if (!g_pause_held) log_line("co-op is on: this game's menus no longer pause it");
+    if (coop && field<uint32_t>(ui, kUiPauseRequests)) {
+        if (!g_pause_held && field<uint8_t>(ui, kUiPaused)) return; // the game already paused its own clock
+        if (g_trace && !g_pause_held) log_line("co-op: keeping the clock running during a UI pause request");
         field<uint8_t>(ui, kUiPaused) = 1;
         g_pause_held = true;
     } else if (g_pause_held) {
         field<uint8_t>(ui, kUiPaused) = 0;
         g_pause_held = false;
-        log_line("co-op is over: this game's menus pause it again");
+        if (g_trace) log_line("co-op: released the UI pause flag");
     }
 }
 

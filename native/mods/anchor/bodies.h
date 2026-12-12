@@ -26,7 +26,7 @@ struct Body {
     bool worn;         // it is
     bool leave;        // the guest left: make the companion again, at the next update
     bool leaving;      // that was asked
-    bool hub;          // the slot was an empty one of a hub, made for the guest: when it leaves, it is emptied again
+    bool temporary_slot;          // the guest was spawned in an empty slot, which is cleared on departure
     uint32_t member;   // the companion whose slot it is
     uint32_t cache_id; // key of the guest character's build in the member cache
     int head_id;       // the face's head id on every client
@@ -47,6 +47,7 @@ void bodies_before_update(char* party, char** leaving);
 void bodies_after_update(char* party, char** leaving);
 void repair_companions(char* party);
 void keep_bodies(char* party);
+Wears worn_faces();
 void announce_bodies();
 void respawn_companions(char* party);
 void respawn_host_character(char* party);
@@ -61,11 +62,10 @@ GAME uintptr_t kInt32Type = 0x142CEE758;
 // property of its data (+0x28) in that context.
 GAME uintptr_t kPropertyContext = 0x14395BFD4;  // (graph, out 24-byte context)
 void install_spawners();
-// Hubs: the party has no companions there, and the level makes no one (see bodies.cpp).
-bool party_in_hub(char* party);
-char* hub_slot(char* party, int* index);  // an empty slot for a guest, and its fixed index
-bool spawn_in_hub(char* slot, int index, uint32_t member);
-void forget_hub_bodies();  // the level changes
+// Make the guest in an unused slot when no AI-driven companion is available.
+char* empty_party_slot(char* party, int* index);  // an empty slot for a guest, and its fixed index
+bool spawn_in_empty_slot(char* slot, int index, uint32_t member);
+void forget_temporary_bodies();  // the level changes
 int body_of_member(int member);
 
 }  // namespace anchor

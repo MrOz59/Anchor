@@ -4,6 +4,7 @@
 #include "bodies.h"
 #include "characters.h"
 #include "log.h"
+#include "record_header.h"
 
 namespace anchor {
 
@@ -135,8 +136,8 @@ bool wear_face(char* character, const Blob& face, int head_id) {
     return true;
 }
 
-// Each client puts the guests' faces on the characters of the slots that wear guests' characters (the
-// party portraits are in slot order), once for each character made.
+// Portraits omit empty slots. Resolve by party member id and cache each dressed creature
+// by its fixed slot, even when its portrait is at a different index.
 void* g_dressed[kBodies];
 static bool g_no_face_logged = false;
 
@@ -157,28 +158,31 @@ void check_redress() {
     log_line("diagnostics: the faces are put on again");
 }
 
-void dress_portraits(Vector* members) {
+void dress_portraits(void* party, Vector* members) {
     Wears wears = {};
     if (g_host) {
-        for (int i = 0; i < kBodies; i++) {
-            if (!g_bodies[i].worn || !g_bodies[i].wanted) continue;
-            WornFace& face = wears.faces[wears.count++];
-            face.index = i;
-            face.head_id = g_bodies[i].head_id;
-            memcpy(face.character, g_bodies[i].character.more + 1, sizeof face.character);
-        }
+        wears = worn_faces();
     } else {
         EnterCriticalSection(&g_lock);
         wears = g_worn;
         LeaveCriticalSection(&g_lock);
     }
+    bool active[kBodies] = {};
     for (uint32_t i = 0; i < wears.count; i++) {
         int index = wears.faces[i].index;
-        if (index < 0 || index >= kBodies || members->end - members->begin < (index + 1) * 8) continue;
-        void** reference = *(void***)(members->begin + index * 8);
-        char* creature = reference && *reference ? (char*)*reference - 8 : nullptr;
-        if (!creature || creature == g_dressed[index]) continue;
-        g_dressed[index] = creature;
+        if (index < 0 || index >= kBodies) continue;
+        char* creature = nullptr;
+        if (wears.members[index] >= 0) {
+            creature = client_party_member(party, wears.members[index]);
+        } else if (members->end - members->begin >= (index + 1) * 8) {
+            // Older hosts only announced the fixed slot.
+            void** reference = *(void***)(members->begin + index * 8);
+            creature = reference && *reference ? (char*)*reference - 8 : nullptr;
+        }
+        if (!creature) continue;
+        active[index] = true;
+        if (creature == g_dressed[index]) continue;
+        g_dressed[index] = nullptr;
         const Blob* face = nullptr;
         if (g_host) {
             face = g_bodies[index].own ? &g_bodies[index].own->face : nullptr;
@@ -190,8 +194,10 @@ void dress_portraits(Vector* members) {
             g_no_face_logged = true;
             continue;
         }
-        if (!wear_face(creature, *face, wears.faces[i].head_id)) log_line("party slot %d: the guest's face could not be put on", index);
+        if (face->ready && wear_face(creature, *face, wears.faces[i].head_id)) g_dressed[index] = creature;
     }
+    for (int i = 0; i < kBodies; i++)
+        if (!active[i]) g_dressed[i] = nullptr;
 }
 
 }  // namespace anchor

@@ -15,7 +15,7 @@ State on 2026-12-08, tested with two copies of the game on one machine, over the
 | 2. Second copy connecting | **Works.** The guest receives the host's whole world and enters the game. The connection stays stable and no packet is lost either way. |
 | 3. Guest controlling a companion | **Works, with limits.** The guest gets a companion (the first one the AI drives; in the test save, Varric). It sees the world with the camera behind the character, with a HUD, and walks with the keyboard; the host sees the movement. Both switch characters freely through the portraits, as in single player, but neither takes the character the other one controls. The guest can also control the Inquisitor: its game receives from the host the appearance she has in the save. When the guest leaves or stops answering for 20 seconds, the companion goes back to the AI, and the guest can reconnect. The guest's pause menu works, with Save and Load always locked. Its HUD, map, journal and Codex show the host's campaign, and its menu shows the Inquisition's Power (8 on both games with a save from later in the game). |
 | 3b. Guest with its own character | **Works, with limits.** On joining a host in whose campaign it has no character yet, the guest goes through the campaign's character creator (race, class, face, name). Then it enters the host's game with that character: a companion's slot is remade with its body, face and sheet (level, attributes, abilities, clothes), and both players see it that way. The character is kept on both sides, and the sheet keeps the progression made in the campaign. When the same guest comes back, it enters with it directly. When it leaves, the companion comes back as it was. Limits: see below. |
-| 4. Conversations, cutscenes, saves and map changes with two players | **In progress.** Region changes work: the guest follows the host to the new level, hubs (Haven, Skyhold) included. Saving and loading belong to the host. Conversations belong to the host (the guest's side is not checked in a real conversation yet). Cutscenes are not tried yet. |
+| 4. Conversations, cutscenes, saves and map changes with two players | **In progress.** The guest follows the host between regions, including Haven and Skyhold. The host saves, loads and chooses dialogue. Both games play scenes, though a guest can miss a scene while loading. |
 
 The host keeps the camera, the HUD and the party's leadership. It sees the guest's name above the
 guest's companion. The other companions sometimes wander from the host's character while a guest is
@@ -131,7 +131,9 @@ still in the menu, the DLL waits.
     save loaded without the DLL ignores those entries. The host also keeps the sheet in the guest's
     file (every minute and on leaving), for the first meeting in a campaign.
   - **Face.** Each client, host and guest, gives that character a head number of its own and puts
-    the guest's face on that number. The host's Inquisitor keeps her face.
+    the guest's face on that number. The host's Inquisitor keeps her face. The host now includes
+    each slot's member ID in the face announcement. Both games look up the character by that ID
+    because the portrait list skips empty slots. Older hosts still send just the slot index.
   - **Armor for the right body.** Each armor piece has a variant per race and gender (`hm_` for
     human, `ef_` for elf and so on), and for the Inquisitor the game picks by the race and gender of
     the save's character. The guest's human wore the host's elf variant: a stretched body and a gap
@@ -267,12 +269,16 @@ still in the menu, the DLL waits.
   place. The tactical camera still pauses the game for everyone.
 - No "leash" for the guest. The level's logic teleports whoever strays some 20 to 30 m back near the
   leader. That still holds for the AI companions, but not for the character a guest controls.
-- Conversations belong to the host. The player's lines are always the Inquisitor's, so the
-  conversation belongs to whoever owns the campaign. The guest's game drops the conversation's
-  messages (scene, subtitles, dialogue wheel) and it keeps playing; the server only accepts the
-  host's choices. Still missing: the guest being able to watch and suggest lines, as in Baldur's
-  Gate 3. (Implemented on 2026-12-05; the drop on the guest has not been checked in a real
-  conversation yet.)
+- Both games receive the conversation, including the requests to load its assets. Only the host
+  chooses dialogue and skips lines. The server normally waits for every client to finish before
+  sending the stop message. At the bridge collapse a guest can remain on the loading screen and
+  never report completion, leaving the entire party stuck. When the host finishes, Anchor removes
+  the guests from that conversation's wait list. The game can then end the scene for everyone.
+  - Checked on 2026-12-12 with the bridge save on build 922724. The first scene played on both
+    clients and Cassandra followed the host. The guest showed a loading screen during the collapse
+    and received the stop message when the host finished. Both players moved and fought, and the
+    next conversation appeared on both screens. The guest tried to choose a line first. The story
+    advanced only after the host chose.
 - The other player's movement. Each client shows a character it does not control from the position
   samples the server sends. But the character a human controls was, on every client, in the mode
   where the physics moves by itself (field +0x380 of the observer's physics), and the other player's
@@ -287,6 +293,17 @@ still in the menu, the DLL waits.
   from the server's shutdown until the new level's party exists. If nothing comes in a minute and a
   half, the guest goes back to the menu and waits there. Tested on 2026-12-06: Hinterlands → Haven →
   Hinterlands, including the party selection screen when leaving Haven.
+  - **Joining without an available companion.** The host automatically looks for an empty party slot
+    with a working character spawner once the level has settled and the guest's character has arrived.
+    On the opening bridge of *The Wrath of Heaven* (build 922724), a returning guest appeared next to
+    the host in slot 2. Both players could move, the host saw the guest move, and the slot was cleared
+    after the guest disconnected.
+  - **The first gate.** A second player entering the level used to restart the game mode's
+    opening party setup and remove Cassandra. Only the host now starts that sequence. When
+    Cassandra is the only story companion, the guest leaves her under AI control and uses a
+    temporary slot. Tested on build 922724 with a returning guest. All three characters appeared
+    together and the party passed the first gate. A sudden move of the host's character of more
+    than 50 metres in one server update brings the guest along.
   - **Hubs (Haven, Skyhold), since 2026-12-10.** A hub dissolves the party: slots 1 to 3 keep no
     member and no fixed index, and the level never tells its party spawners to make anyone. The
     party still asks (`PartyManagerSpawnPlayerMessage`), but the level entity that hears it fires an

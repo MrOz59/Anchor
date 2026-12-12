@@ -105,7 +105,7 @@ static void party_hud_update_hook(void* self, float seconds) {
     check_ui_trace();
     check_journal_trace();
     check_redress();
-    dress_portraits(members);
+    dress_portraits(owner, members);
     if (g_host) dress_paperdolls();
     observe_remote_members(members, local);
     if (!g_host) {

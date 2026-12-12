@@ -75,6 +75,10 @@ bool is_creature(char* entity) {
     return type && (uint16_t)(id - low) <= (uint16_t)(high - low);
 }
 
+char* client_party_member(void* party, int member) {
+    return party ? ((char* (*)(void*, int))kClientPartyMember)(party, member) : nullptr;
+}
+
 // The world creature a shown creature (a paperdoll, or the world creature itself) stands for.
 static char* world_creature_of(char* shown) {
     char* data = shown ? field<char*>(shown, 0x30) : nullptr;
@@ -84,7 +88,7 @@ static char* world_creature_of(char* shown) {
     int member = field<int>(data, 0x140);
     if (member == 0) return shown;
     void* party = ((void* (*)())kPartyHudOwner)();
-    return party ? ((char* (*)(void*, int))kClientPartyMember)(party, member) : nullptr;
+    return client_party_member(party, member);
 }
 
 static void show_guest_header(char* component, char* shown, char* world, const CustomCharacter& guest) {

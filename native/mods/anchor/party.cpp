@@ -129,8 +129,8 @@ void send_selected(void* connection, bool local, uint32_t member) {
     ((void (*)(void*))kMessageRelease)(message);
 }
 
-// The party's makeup (+0x1E0: the slots in the party, as the clients list them) with a hub's guest slot
-// in or out (see spawn_in_hub). The hub leaves only the Inquisitor in it, so the clients would not list
+// The party's makeup (+0x1E0: the slots in the party, as the clients list them) with a temporary guest slot
+// in or out (see spawn_in_empty_slot). The hub leaves only the Inquisitor in it, so the clients would not list
 // the guest's character: no face, no portrait. It has room for four in place.
 void list_member(char* party, char* slot, bool in) {
     Vector& infos = field<Vector>(party, kMemberInfos);
@@ -212,17 +212,28 @@ static GuestCharacter* brought_character(void* player, bool* coming) {
 Guest g_guests[8];
 int g_guest_count = 0;
 static bool g_no_free_member_logged = false;
-// The companion whose member id a guest's character takes in a hub's empty slot: the last one a guest's
+// The companion whose member id a guest's character takes in an empty slot: the last one a guest's
 // character replaced here, else Varric (8), in the party from the prologue on.
-static uint32_t g_hub_member = 8;
+static uint32_t g_last_companion = 8;
+const uint32_t kCassandraMember = 1;  // the prologue needs her own character for its scripted orders
 static ULONGLONG g_party_up_since = 0;  // when this level's party came up
-const ULONGLONG kHubSettle = 8000;      // a hub's character is made only after the level settled this long
+const ULONGLONG kPartySettle = 8000;      // wait for the level's own spawns before using an empty slot
 
-// ANCHOR_HUB_MEMBER: the member id for a hub's guest slot, instead of the last one replaced (tests).
-static uint32_t hub_member() {
+// ANCHOR_HUB_MEMBER: the member id for a temporary guest slot, instead of the last one replaced (tests).
+static uint32_t temporary_member(char* party) {
     char text[16] = "";
-    if (GetEnvironmentVariableA("ANCHOR_HUB_MEMBER", text, sizeof text)) return (uint32_t)atoi(text);
-    return g_hub_member;
+    uint32_t preferred = g_last_companion;
+    if (GetEnvironmentVariableA("ANCHOR_HUB_MEMBER", text, sizeof text)) preferred = (uint32_t)atoi(text);
+    const uint32_t candidates[] = {preferred, 8, 7};  // Varric and Solas
+    Vector& slots = field<Vector>(party, kSlots);
+    for (uint32_t member : candidates) {
+        if (member == kInquisitorMember || member == kCassandraMember || member == UINT32_MAX) continue;
+        bool used = false;
+        for (char* slot = slots.begin; slot < slots.end; slot += kSlotSize)
+            used |= field<uint32_t>(slot, kSlotId) == member || field<uint32_t>(slot, kSlotWantedId) == member;
+        if (!used) return member;
+    }
+    return UINT32_MAX;
 }
 typedef void (*PartyUpdateFn)(void* self);
 static PartyUpdateFn g_party_update = nullptr;
@@ -245,10 +256,25 @@ static bool has_save_character(void* player) {
     return sent;
 }
 
+// On the opening bridge Cassandra is the only companion. Leave her in control of
+// her character until the game adds other companions, even if a guest has joined.
+static bool only_cassandra(const Vector& slots) {
+    for (char* slot = slots.begin; slot + kSlotSize <= slots.end; slot += kSlotSize) {
+        if (field<uint32_t>(slot, kSlotState) != 3) continue;
+        uint32_t member = field<uint32_t>(slot, kSlotId);
+        if (member == kInquisitorMember || member == kCassandraMember) continue;
+        int index = field<int>(slot, kSlotIndex);
+        if (index >= 0 && index < kBodies && g_bodies[index].temporary_slot) continue;
+        return false;
+    }
+    return true;
+}
+
 // A companion's slot driven by an AI player, or null.
 static void* free_member(char* party, void* player) {
     Vector& slots = field<Vector>(party, kSlots);
     for (char* slot = slots.begin; slot + kSlotSize <= slots.end; slot += kSlotSize) {
+        if (field<uint32_t>(slot, kSlotId) == kCassandraMember && only_cassandra(slots)) continue;
         if (field<uint32_t>(slot, 0) != 3 || field<uint32_t>(slot, 4) != 3 || field<void*>(slot, kSlotHuman)) continue;
         bool reserved = false;
         for (int i = 0; i < g_guest_count; i++)
@@ -421,16 +447,15 @@ static void party_before(char* party) {
             continue;
         if (g_guest_count == (int)(sizeof g_guests / sizeof g_guests[0])) return;
         void* slot = free_member(party, player);
-        int hub_index = -1;
-        bool coming = false;
-        bool hub = false;
-        if (!slot && party_in_hub(party)) {
-            // A hub has no companions: a guest that brought its own character gets an empty slot, made for it.
+        int empty_index = -1;
+        bool temporary_slot = false;
+        if (!slot && g_party_up_since > g_server_stopped_at && GetTickCount64() >= g_party_up_since + kPartySettle) {
+            // Without an available companion, make the guest character in an unused slot.
             EnterCriticalSection(&g_lock);
-            bool own = brought_character(player, &coming) != nullptr;
+            bool own = brought_character(player, nullptr) != nullptr;
             LeaveCriticalSection(&g_lock);
-            if (own || coming) slot = hub_slot(party, &hub_index);
-            hub = slot != nullptr;
+            if (own) slot = empty_party_slot(party, &empty_index);
+            temporary_slot = slot != nullptr;
         }
         if (!slot) {
             if (!g_no_free_member_logged) log_line("guest player %p entered, but no companion is free for it", player);
@@ -438,9 +463,9 @@ static void party_before(char* party) {
             continue;
         }
         Guest& guest = g_guests[g_guest_count++];
-        guest = {player, slot, nullptr, nullptr, 0, kWaitingFace, 0, -1, 0, false, false, hub};
-        if (hub)
-            log_line("guest player %p entered a hub: it gets the empty slot %d, made for its own character", player, hub_index);
+        guest = {player, slot, nullptr, nullptr, 0, kWaitingFace, 0, -1, 0, false, false, temporary_slot};
+        if (temporary_slot)
+            log_line("guest player %p gets the empty slot %d, made for its own character", player, empty_index);
         else
             log_line("guest player %p entered: it gets party member %u's slot (%u)", player, field<uint32_t>(slot, kSlotId),
                      field<uint32_t>(slot, kSlotIndex));
@@ -454,17 +479,20 @@ static void party_before(char* party) {
             EnterCriticalSection(&g_lock);
             GuestCharacter* own = brought_character(guest.player, &coming);
             LeaveCriticalSection(&g_lock);
-            // In a hub the guest's character is made from scratch, once the level settled (spawning it while
-            // the hub's own characters are still being made stopped the game).
-            if (guest.hub && GetTickCount64() < g_party_up_since + kHubSettle) continue;
-            int index = guest.hub ? (int)(((char*)guest.slot - field<Vector>(party, kSlots).begin) / kSlotSize)
-                                  : field<int>(guest.slot, kSlotIndex);
+            int index = guest.temporary_slot ? (int)(((char*)guest.slot - field<Vector>(party, kSlots).begin) / kSlotSize)
+                                             : field<int>(guest.slot, kSlotIndex);
             if (own && index >= 0 && index < kBodies) {
+                uint32_t member = guest.temporary_slot ? temporary_member(party) : field<uint32_t>(guest.slot, kSlotId);
+                if (guest.temporary_slot && member == UINT32_MAX) {
+                    // The level is changing its lineup. Choose a slot again on the next update.
+                    g_guests[i--] = g_guests[--g_guest_count];
+                    continue;
+                }
                 Body& body = g_bodies[index];
                 body = {};
                 body.wanted = true;
-                body.member = guest.hub ? hub_member() : field<uint32_t>(guest.slot, kSlotId);
-                if (!guest.hub) g_hub_member = body.member;
+                body.member = member;
+                if (!guest.temporary_slot) g_last_companion = body.member;
                 body.cache_id = build_key(own->character);
                 body.head_id = 1 + index;
                 body.character = own->character;
@@ -479,14 +507,14 @@ static void party_before(char* party) {
                 guest.body = index;
                 guest.stage = kWaitingBody;
                 guest.frames = 0;
-                body.hub = guest.hub;
-                if (!guest.hub) {
+                body.temporary_slot = guest.temporary_slot;
+                if (!guest.temporary_slot) {
                     ask_new_look(party, (char*)guest.slot);
-                } else if (!spawn_in_hub((char*)guest.slot, index, body.member)) {
+                } else if (!spawn_in_empty_slot((char*)guest.slot, index, body.member)) {
                     free(body.build);
                     body = {};
                     guest.stage = kGaveUp;
-                    log_line("guest player %p: its character cannot be made in this hub", guest.player);
+                    log_line("guest player %p: its character cannot be made in this empty slot", guest.player);
                     continue;
                 }
                 log_line("guest player %p plays its own character %s: party member %u's slot is made for it", guest.player,
@@ -546,6 +574,10 @@ static void switch_members(char* party, void* host) {
         }
         Guest* guest = find_guest(player);
         if (guest && guest->stage != kDone) continue;  // not playing yet, or its member went back
+        if (guest && member == kCassandraMember && only_cassandra(slots)) {
+            log_line("a guest asked for Cassandra while she is the only companion: left to the story");
+            continue;
+        }
         if (guest && member == kInquisitorMember && !has_save_character(player)) {
             log_line("a guest asked for the Inquisitor: refused, its game did not get her appearance");
             continue;

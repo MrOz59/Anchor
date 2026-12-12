@@ -222,6 +222,20 @@ void keep_bodies(char* party) {
     }
 }
 
+// Use the same member identities on the host and in the update sent to guests.
+Wears worn_faces() {
+    Wears wears = {};
+    for (int i = 0; i < kBodies; i++) {
+        if (!g_bodies[i].worn || !g_bodies[i].wanted) continue;
+        WornFace& face = wears.faces[wears.count++];
+        face.index = i;
+        wears.members[i] = (int)g_bodies[i].member;
+        face.head_id = g_bodies[i].head_id;
+        memcpy(face.character, g_bodies[i].character.more + 1, sizeof face.character);
+    }
+    return wears;
+}
+
 // Host: tells every guest, every two seconds, which slots wear guests' characters.
 static ULONGLONG g_wears_sent = 0;
 
@@ -232,14 +246,7 @@ void announce_bodies() {
     char datagram[9 + sizeof(Wears)];
     memcpy(datagram, kSideMagic, 8);
     datagram[8] = kWears;
-    Wears wears = {};
-    for (int i = 0; i < kBodies; i++) {
-        if (!g_bodies[i].worn || !g_bodies[i].wanted) continue;
-        WornFace& face = wears.faces[wears.count++];
-        face.index = i;
-        face.head_id = g_bodies[i].head_id;
-        memcpy(face.character, g_bodies[i].character.more + 1, sizeof face.character);
-    }
+    Wears wears = worn_faces();
     memcpy(datagram + 9, &wears, sizeof wears);
     for (int i = 0; i < g_guest_count; i++) {
         if (g_guests[i].stage == kReturned) continue;
@@ -389,9 +396,8 @@ static int spawner_output(void* entity, int offset) {
     return value ? *(int*)value : -99;
 }
 
-// A hub's slot that a guest's character leaves goes back to how the hub keeps it: no member, no fixed
-// index, nobody asked for.
-static void empty_hub_slot(char* slot) {
+// Restore the empty slot after the temporary character leaves.
+static void clear_temporary_slot(char* slot) {
     field<uint32_t>(slot, kSlotState) = 0;
     field<uint32_t>(slot, kSlotWantedState) = 0;
     field<int>(slot, kSlotId) = -1;
@@ -410,12 +416,11 @@ static uintptr_t spawner_event_hook(void* entity, void* event) {
     char* slot = manager && index >= 0 ? (char*)((void* (*)(void*, int))kSlotByIndex)(manager, index) : nullptr;
     int member = slot ? field<int>(slot, kSlotId) : -1;
     Body* body = slot && index < kBodies && (g_bodies[index].wanted || g_bodies[index].leaving) ? &g_bodies[index] : nullptr;
-    // A guest's character leaves a hub's slot: the party takes it away and asks for the companion again,
-    // which a hub has no place for. The asking stops here, and the slot is emptied.
-    if (body && body->hub && body->leaving && (id == kSpawnerQuery || id == kSpawnerSpawn)) {
+    // A temporary slot had no original companion to respawn.
+    if (body && body->temporary_slot && body->leaving && (id == kSpawnerQuery || id == kSpawnerSpawn)) {
         list_member(manager, slot, false);
-        empty_hub_slot(slot);
-        log_line("hub: slot %d is empty again, as the hub keeps it (%s's character left)", index, body->character.name);
+        clear_temporary_slot(slot);
+        log_line("temporary slot %d is empty again (%s's character left)", index, body->character.name);
         free(body->build);
         memset(body, 0, sizeof *body);
         return 0;
@@ -483,7 +488,7 @@ static uintptr_t spawner_event_hook(void* entity, void* event) {
     if (body && id == kSpawnerSpawned) {
         if (body->wanted) {
             body->worn = true;
-            if (body->hub) list_member(manager, slot, true);
+            if (body->temporary_slot) list_member(manager, slot, true);
             log_line("party member %d (slot %d) now wears %s's body, %s", member, index, body->character.name,
                      !swapped ? "with a new build" : from_save ? "with the build the host's campaign keeps for it" : "with the build from the guest's file");
         } else {
@@ -533,58 +538,51 @@ static uintptr_t party_spawner_deinit_hook(void* entity, void* a, void* b, void*
     return ((EntityLifeFn)kSpawnerDeinit)(entity, a, b, c);
 }
 
-// The level changes: a hub's slots go with it, so their bodies have nothing to make again in the next
-// level (whose slot of the same index belongs to a companion).
-void forget_hub_bodies() {
+// A new level makes its own party. Drop bodies that occupied temporary slots here.
+void forget_temporary_bodies() {
     for (int i = 0; i < kBodies; i++) {
-        if (!g_bodies[i].hub) continue;
-        log_line("hub: %s's character is forgotten with the hub's slot %d", g_bodies[i].character.name, i);
+        if (!g_bodies[i].temporary_slot) continue;
+        log_line("%s's temporary slot %d is forgotten on the level change", g_bodies[i].character.name, i);
         free(g_bodies[i].build);
         memset(&g_bodies[i], 0, sizeof g_bodies[i]);
     }
 }
 
-bool party_in_hub(char* party) {
-    Vector& slots = field<Vector>(party, kSlots);
-    int count = (int)((slots.end - slots.begin) / kSlotSize);
-    if (count < 2 || field<uint32_t>(slots.begin, kSlotState) != 3) return false;
-    for (int i = 1; i < count; i++) {
-        char* slot = slots.begin + i * kSlotSize;
-        if (field<uint32_t>(slot, kSlotState) != 0 || field<int>(slot, kSlotIndex) != -1) return false;
+// Only a spawner wired to a blueprint query can build a character to order.
+static void* wired_spawner(int index) {
+    void* spawner = nullptr;
+    EnterCriticalSection(&g_lock);
+    for (int i = 0; i < g_party_spawner_count; i++) {
+        void* entity = g_party_spawners[i];
+        if (field<void*>(entity, 0x30) && spawner_fixed_index(entity) == index) {
+            spawner = entity;
+            break;
+        }
     }
-    return true;
+    LeaveCriticalSection(&g_lock);
+    return spawner;
 }
 
-char* hub_slot(char* party, int* index) {
+char* empty_party_slot(char* party, int* index) {
     Vector& slots = field<Vector>(party, kSlots);
+    if (slots.begin == slots.end || field<uint32_t>(slots.begin, kSlotState) != 3) return nullptr;
     for (char* slot = slots.begin + kSlotSize; slot + kSlotSize <= slots.end; slot += kSlotSize) {
         int i = (int)((slot - slots.begin) / kSlotSize);
         if (i >= kBodies || field<uint32_t>(slot, kSlotState) != 0 || g_bodies[i].wanted || g_bodies[i].leaving) continue;
+        if (field<int>(slot, kSlotIndex) != -1 || field<uint32_t>(slot, kSlotWantedState) != 0) continue;
+        bool reserved = false;
+        for (int j = 0; j < g_guest_count; j++)
+            reserved |= g_guests[j].slot == slot && g_guests[j].stage == kWaitingFace;
+        if (reserved || !wired_spawner(i)) continue;
         *index = i;
         return slot;
     }
     return nullptr;
 }
 
-bool spawn_in_hub(char* slot, int index, uint32_t member) {
-    // Each slot has two spawners with its fixed index; the one whose query outputs (+0x30: member, class,
-    // race, gender) lead to the graph's blueprint query is the one that can make a character to order.
-    void* spawners[4];
-    int found = 0, wired = -1;
-    EnterCriticalSection(&g_lock);
-    for (int i = 0; i < g_party_spawner_count && found < 4; i++) {
-        if (spawner_fixed_index(g_party_spawners[i]) != index) continue;
-        if (wired < 0 && field<void*>(g_party_spawners[i], 0x30)) wired = found;
-        spawners[found++] = g_party_spawners[i];
-    }
-    int total = g_party_spawner_count;
-    LeaveCriticalSection(&g_lock);
-    if (wired < 0) {
-        log_line("hub: no party spawner with fixed index %d and query outputs, among the level's %d (%d with that index)", index,
-                 total, found);
-        return false;
-    }
-    spawners[0] = spawners[wired];
+bool spawn_in_empty_slot(char* slot, int index, uint32_t member) {
+    void* spawner = wired_spawner(index);
+    if (!spawner) return false;
     field<int>(slot, kSlotIndex) = index;
     field<uint32_t>(slot, kSlotId) = member;
     field<uint32_t>(slot, kSlotWantedId) = member;
@@ -596,11 +594,10 @@ bool spawn_in_hub(char* slot, int index, uint32_t member) {
         uint32_t spare;
         uint64_t source;
     } event = {kEntityEventMethods, kSpawnerQuery, 0, 0};
-    spawner_event_hook(spawners[0], &event);
+    spawner_event_hook(spawner, &event);
     event.id = kSpawnerSpawn;
-    spawner_event_hook(spawners[0], &event);
-    log_line("hub: slot %d set up for party member %u, and its spawner %p (of %d with that index, %d in the level) told to make it",
-             index, member, spawners[0], found, total);
+    spawner_event_hook(spawner, &event);
+    log_line("temporary slot %d set up for party member %u with spawner %p", index, member, spawner);
     return true;
 }
 

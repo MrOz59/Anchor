@@ -298,6 +298,9 @@ bool side_datagram(SOCKET udp, const char* packet, int size, const sockaddr_in& 
     } else if (kind == kWears && !g_host && size >= 9 + 4) {
         Wears wears = {};
         memcpy(&wears, packet + 9, size - 9 < (int)sizeof wears ? size - 9 : sizeof wears);
+        // Older hosts omit the member ids. Zero is the Inquisitor's id, so use -1 for unknown.
+        if (size - 9 < (int)sizeof wears)
+            for (int32_t& member : wears.members) member = -1;
         if (wears.count > 4) wears.count = 4;
         if (memcmp(&wears, &g_worn, sizeof wears) != 0)
             for (uint32_t i = 0; i < wears.count; i++)

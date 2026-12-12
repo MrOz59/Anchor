@@ -79,6 +79,7 @@ struct WornFace {
 struct Wears {
     uint32_t count;
     WornFace faces[4];
+    int32_t members[4];  // appended for wire compatibility, indexed by fixed slot
 };
 
 extern Wears g_worn;
